@@ -116,6 +116,7 @@ const LV = [
   GL('19 - المتاهة الأخيرة', 30, 16, 131, 6, 4, 3),
   GL('20 - بوابة الفرعون', 32, 18, 141, 8, 4, 2),
   { n: '21 - الفرعون الملعون 👑', boss: 1, m: ARENA, h: 'اختاروا أسلحتكم 🔫 وتعاونوا! الفرعون يتحصّن بالدرع 🛡️: دمّروا الأبراج 🗿 لكسره، وانتبهوا من المومياوات 🧟' },
+  { n: '22 - وضع البقاء 🧟', surv: 1, m: ARENA, h: 'موجات مومياوات لا تنتهي! كل موجة أقوى. تُشفى صحتكم بين الموجات. كم موجة تصمدون؟ 💚 المسعف يُنعش من سقط' },
 ];
 
 const COL = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#9b59b6', '#1abc9c', '#fd79a8'];
@@ -137,7 +138,7 @@ function load(r, i) {
     if (c === 'S') { starts.push([x, y]); row[x] = '.'; }
   }));
   r.G = { i, t, boxes, starts, w: t[0].length, h: t.length, keys: 0, win: 0, end: 0, t0: Date.now() };
-  if (LV[i].boss) { const mx = 3000 + 1500 * (Math.max(1, Object.keys(r.P).length) - 1); r.G.boss = { x: 22, y: 7, hp: mx, max: mx, st: 0, sh: 0, tm: 0, tc: 0, to: 0, tr: 0, ts: 0 }; r.G.bl = []; r.G.mn = []; r.G.tt = []; }
+  if (LV[i].boss || LV[i].surv) { const mx = 3000 + 1500 * (Math.max(1, Object.keys(r.P).length) - 1); r.G.boss = { x: 22, y: 7, hp: mx, max: mx, st: 0, sh: 0, tm: 0, tc: 0, to: 0, tr: 0, ts: 0 }; if (LV[i].surv) Object.assign(r.G.boss, { off: 1, x: -10, y: -10, hp: 1, max: 1, st: 2, sh: 1, wave: 0, cl: 0 }); r.G.bl = []; r.G.mn = []; r.G.tt = []; }
   let k = 0;
   for (const p of Object.values(r.P)) { const s = starts[k++ % starts.length]; p.x = s[0]; p.y = s[1]; p.hp = 100; p.rt = 0; }
 }
@@ -174,11 +175,11 @@ function move(r, p, dx, dy) {
 function snap(r) {
   const G = r.G, L = LV[G.i];
   return JSON.stringify({
-    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.lose ? '💀 سقط الفريق! تُعاد المعركة...' : G.win ? (G.boss ? '👑 هزمتم الفرعون! أنتم أبطال اللعبة! اضغطوا R للعب من جديد' : G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
+    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.lose ? '💀 سقط الفريق! ' + (G.boss && G.boss.off ? 'وصلتم للموجة ' + G.boss.wave + ' 🏆 ' : '') + 'تُعاد المعركة...' : G.win ? (G.boss ? '👑 هزمتم الفرعون! أنتم أبطال اللعبة! اضغطوا R للعب من جديد' : G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
     w: G.w, h: G.h, t: G.t.map(x => x.join('')), b: G.boxes, o: opens(r), k: G.keys, fog: L.fog || 0,
     el: Date.now() - G.t0, win: G.win,
-    ...(G.boss ? { bs: 1, b: { x: G.boss.x, y: G.boss.y, hp: G.boss.hp, max: G.boss.max, sh: G.boss.sh, en: G.boss.st >= 3 ? 1 : 0 },
-      bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.o ? (b.aoe ? 2 : 0) : 1]), mn: G.mn.map(m => [m.x, m.y]), tt: G.tt.map(t => [t.x, t.y, t.hp]) } : {}),
+    ...(G.boss ? { bs: 1, b: { x: G.boss.x, y: G.boss.y, hp: G.boss.hp, max: G.boss.max, sh: G.boss.sh, en: G.boss.st >= 3 ? 1 : 0, off: G.boss.off ? 1 : 0, wave: G.boss.wave || 0 },
+      bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.o ? (b.aoe ? 2 : b.heal ? 3 : b.fl ? 4 : 0) : 1]), mn: G.mn.map(m => [m.x, m.y]), tt: G.tt.map(t => [t.x, t.y, t.hp]) } : {}),
     p: Object.entries(r.P).map(([id, p]) => ({ id, n: p.n, x: p.x, y: p.y, c: p.c, e: Date.now() - (p.et || 0) < 3000 ? p.e : -1, hp: p.hp, w: p.w, f: [p.fx || 0, p.fy || 0] })),
   });
 }
@@ -204,12 +205,14 @@ const WP = [
   { cd: 800, d: 8, v: 15, life: .5, pel: 6, sp: .22 },                  // شوتجن
   { cd: 1200, d: 60, v: 34, life: 1, pel: 1, sp: 0, pi: 1 },            // قنّاصة (تخترق)
   { cd: 1900, d: 40, v: 10, life: 2.2, pel: 1, sp: 0, aoe: 2.3 },       // RPG (انفجار)
+  { cd: 70, d: 3.5, v: 11, life: .35, pel: 1, sp: .2, pi: 1, fl: 1 },   // قاذف لهب (قصير ويخترق)
+  { cd: 400, d: 3, v: 16, life: 1.2, pel: 1, sp: 0, heal: 1 },          // مسعف (يعالج وينعش الزملاء)
 ];
 const TP = [[12, 2], [12, 12], [13, 7], [5, 7], [20, 3], [20, 11]];
 const near = (ps, x, y) => ps.reduce((a, p) => !a || Math.hypot(p.x - x, p.y - y) < Math.hypot(a.x - x, a.y - y) ? p : a, null);
 function hurt(p, d) { if (p.hp <= 0) return; p.hp -= d; if (p.hp <= 0) { p.hp = 0; p.rt = Date.now() + 6000; } }
 function bfree(G, x, y) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = G.t[y + b] && G.t[y + b][x + a]; if (!c || c === '#') return false; } return true; }
-function hitB(G, d) { const B = G.boss; if (B.sh) return; B.hp -= d; if (B.hp <= 0) { B.hp = 0; G.win = 1; G.end = 1; G.bl = []; } }
+function hitB(G, d) { const B = G.boss; if (B.sh || B.off) return; B.hp -= d; if (B.hp <= 0) { B.hp = 0; G.win = 1; G.end = 1; G.bl = []; } }
 function boom(G, x, y, R, d) {
   const B = G.boss; if (Math.abs(x - B.x) <= 1.5 + R && Math.abs(y - B.y) <= 1.5 + R) hitB(G, d);
   for (const m of G.mn) if (Math.hypot(m.x - x, m.y - y) <= R) m.hp -= d;
@@ -219,16 +222,29 @@ function fire(r, p) {
   const G = r.G; if (!G.boss || G.win || p.hp <= 0) return;
   const now = Date.now(), W = WP[p.w || 0]; if (now < (p.nf || 0)) return; p.nf = now + W.cd;
   const base = Math.atan2(p.fy || 0, p.fx === undefined ? 1 : p.fx);
-  for (let i = 0; i < W.pel; i++) { const a = base + (Math.random() - .5) * 2 * W.sp; G.bl.push({ x: p.x, y: p.y, vx: Math.cos(a) * W.v, vy: Math.sin(a) * W.v, d: W.d, life: W.life, pi: W.pi, aoe: W.aoe, o: 1, hit: new Set() }); }
+  for (let i = 0; i < W.pel; i++) { const a = base + (Math.random() - .5) * 2 * W.sp; G.bl.push({ x: p.x, y: p.y, vx: Math.cos(a) * W.v, vy: Math.sin(a) * W.v, d: W.d, life: W.life, pi: W.pi, aoe: W.aoe, heal: W.heal, fl: W.fl, own: p, o: 1, hit: new Set() }); }
 }
 function orb(G, x, y, a, v) { G.bl.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, d: 12, life: 4, o: 0 }); }
+function survTick(G, B, al, now) {
+  if (G.mn.length) { B.cl = 0; return; }
+  if (!B.cl) B.cl = now + 4000;
+  if (now < B.cl) return;
+  B.cl = 0; B.wave++;
+  for (const p of Object.values(G.rp)) { p.hp = 100; if (p.rt) p.rt = 0; const s = G.starts[0]; if (p.dead0) { p.x = s[0]; p.y = s[1]; p.dead0 = 0; } }
+  const n = Math.min(4 + B.wave * 2, 24), hp = 40 + B.wave * 8;
+  for (let i = 0; i < n; i++) for (let k = 0; k < 30; k++) {
+    const x = 12 + Math.floor(Math.random() * 13), y = 1 + Math.floor(Math.random() * 13), c = G.t[y] && G.t[y][x];
+    if (c === '.' && !G.mn.some(m => m.x === x && m.y === y)) { G.mn.push({ x, y, hp, mv: 0, tc: 0 }); break; }
+  }
+}
 function bossTick(r) {
   const G = r.G, B = G.boss; if (!B || G.win) return;
-  const now = Date.now(), ps = Object.values(r.P);
+  const now = Date.now(), ps = Object.values(r.P); G.rp = r.P;
   for (const p of ps) if (p.hp <= 0 && now >= p.rt) { p.hp = 100; const s = G.starts[0]; p.x = s[0]; p.y = s[1]; }
   const al = ps.filter(p => p.hp > 0);
   if (ps.length && !al.length && !G.lose) G.lose = now;
   if (G.lose && now - G.lose > 2500) { load(r, G.i); return; }
+  if (B.off) survTick(G, B, al, now); else {
   const spawn = n => { G.tt = TP.slice(0, n).map(([x, y]) => ({ x, y, hp: 250 })); };
   if (B.st === 0 && B.hp <= B.max * .66) { B.st = 1; B.sh = 1; B.hp = Math.ceil(B.max * .66); spawn(3); }
   if (B.st === 2 && B.hp <= B.max * .33) { B.st = 3; B.sh = 1; B.hp = Math.ceil(B.max * .33); spawn(4); }
@@ -249,9 +265,10 @@ function bossTick(r) {
   if (now >= B.tc) { const hit = al.filter(p => Math.abs(p.x - B.x) <= 2 && Math.abs(p.y - B.y) <= 2); if (hit.length) { B.tc = now + 800; hit.forEach(p => hurt(p, 30)); } }
   if (tg && now >= B.to) { B.to = now + (en ? 1600 : 2200); const a = Math.atan2(tg.y - B.y, tg.x - B.x); [-.3, 0, .3].forEach(o => orb(G, B.x, B.y, a + o, 6.5)); }
   if (en && now >= B.tr) { B.tr = now + 3500; for (let i = 0; i < 12; i++) orb(G, B.x, B.y, i * Math.PI / 6, 5); }
+  }
   for (const m of G.mn) {
     const t2 = near(al, m.x, m.y); if (!t2) continue;
-    if (now >= m.mv) { m.mv = now + 450; const dx = Math.sign(t2.x - m.x), dy = Math.sign(t2.y - m.y), ax = Math.abs(t2.x - m.x) >= Math.abs(t2.y - m.y);
+    if (now >= m.mv) { m.mv = now + (B.wave ? Math.max(220, 450 - B.wave * 15) : 450); const dx = Math.sign(t2.x - m.x), dy = Math.sign(t2.y - m.y), ax = Math.abs(t2.x - m.x) >= Math.abs(t2.y - m.y);
       for (const [mx, my] of ax ? [[dx, 0], [0, dy]] : [[0, dy], [dx, 0]]) { const c = G.t[m.y + my] && G.t[m.y + my][m.x + mx]; if ((mx || my) && c && c !== '#') { m.x += mx; m.y += my; break; } } }
     if (now >= m.tc && Math.abs(t2.x - m.x) <= 1 && Math.abs(t2.y - m.y) <= 1) { m.tc = now + 700; hurt(t2, 10); }
   }
@@ -264,6 +281,7 @@ function bossTick(r) {
       if (!c || c === '#') { dead = true; if (b.aoe) boom(G, b.x, b.y, b.aoe, b.d); break; }
       if (b.o) {
         let hit = false;
+        if (b.heal) { for (const q of ps) if (q !== b.own && Math.hypot(q.x - b.x, q.y - b.y) < .75) { if (q.hp <= 0) { q.hp = 50; q.rt = 0; } else q.hp = Math.min(100, q.hp + 25); dead = true; break; } if (dead) break; }
         if (Math.abs(b.x - B.x) <= 1.5 && Math.abs(b.y - B.y) <= 1.5 && !b.hit.has('B')) { b.hit.add('B'); hitB(G, b.d); hit = true; }
         for (const m of G.mn) if (!hit && Math.hypot(m.x - b.x, m.y - b.y) < .75 && !b.hit.has(m)) { b.hit.add(m); m.hp -= b.d; hit = true; }
         for (const t of G.tt) if (!hit && Math.hypot(t.x - b.x, t.y - b.y) < .75 && !b.hit.has(t)) { b.hit.add(t); t.hp -= b.d; hit = true; }
@@ -308,7 +326,7 @@ http.createServer((q, s) => {
       if (d === 'R') load(r, r.G.end ? 0 : r.G.i);
       else if (d === 'E') { const e = parseInt(u.searchParams.get('e')), p = r.P[id]; if (p && e >= 0 && e < 5) { p.e = e; p.et = Date.now(); setTimeout(() => R[r.code] && push(r), 3100); } }
       else if (d === 'F') { const p = r.P[id]; if (p) fire(r, p); }
-      else if (d === 'W') { const p = r.P[id], w = parseInt(u.searchParams.get('w')); if (p && w >= 0 && w < 4) p.w = w; }
+      else if (d === 'W') { const p = r.P[id], w = parseInt(u.searchParams.get('w')); if (p && w >= 0 && w < WP.length) p.w = w; }
       else if (d === 'L') { const l = parseInt(u.searchParams.get('l')); if (l >= 0 && l < LV.length) load(r, l); }
       else { const v = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[d]; if (v) move(r, r.P[id], v[0], v[1]); }
       push(r);
