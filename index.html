@@ -12,13 +12,14 @@ canvas{max-width:100%;touch-action:none}
 input,.go{font-size:20px;padding:10px;border-radius:10px;border:0}
 </style></head><body>
 <div id="join"><h1>🧩 مغامرة الفريق</h1><input id="nm" placeholder="اسمك" maxlength="10"><input id="rc2" placeholder="كود الغرفة (4 أحرف)" maxlength="4" style="text-transform:uppercase"><button class="go" onclick="go(1)">دخول الغرفة</button><button class="go" onclick="go(0)">➕ إنشاء غرفة جديدة</button><details style="max-width:320px;font-size:14px;line-height:1.7"><summary>❓ كيف تلعب؟</summary>🎯 الهدف: يصل <b>كل</b> اللاعبين إلى العلم 🏁<br>🔑 المفتاح يفتح باب 🔒 واحدًا (مشترك للفريق)<br>📦 ادفعوا الصناديق فوق اللوحات الملونة<br>🚪 البوابة الملونة تفتح طالما يقف أحد على لوحة بنفس لونها: واحد يقف والثاني يمر ثم يتبادلان<br>🌫️ في الضباب تعاونوا للاستكشاف<br>⌨️ الأسهم أو WASD · R: إعادة المرحلة</details><small><a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></small></div>
-<div id="bar"><b id="lv"></b> · ⏱ <span id="tm">0</span>ث · 🔑 <span id="ky">0</span> · 🏠 <b id="rcode"></b> <button onclick="sh()">🔗 دعوة</button> <select id="ls" style="max-width:150px" onchange="fetch('/act?id='+id+'&d=L&l='+this.value)"></select> <button id="mt" onclick="mute()">🔊</button><div id="pl"></div><div id="bst"></div><div id="hint"></div></div>
+<div id="bar"><b id="lv"></b> · ⏱ <span id="tm">0</span>ث · 🔑 <span id="ky">0</span> · 🏠 <b id="rcode"></b> <button onclick="sh()">🔗 دعوة</button> <select id="ls" style="max-width:150px" onchange="gl(this.value)"></select> <button id="mt" onclick="mute()">🔊</button><div id="pl"></div><div id="bst"></div><div id="hint"></div></div>
 <canvas id="c"></canvas><div id="em"></div><div id="bx" style="display:none"><div id="wp"></div><button id="fb" style="font-size:22px;width:92%;max-width:420px;padding:14px;margin:6px;border-radius:14px;border:0;background:#c0392b;color:#fff">🔫 إطلاق (Space)</button></div>
 <div id="pad"><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><button data-d="R">↻</button><button data-d="r">▶</button><span></span><button data-d="d">▼</button><span></span></div>
 <script>
 let id,S,rt=0,ex=[],ek=-1,la=0,LN=[];
 const WN=['🔫 AK-47','💥 شوتجن','🎯 قنّاصة','🚀 RPG','🔥 لهب','💚 مسعف'],WD=['نيران سريعة مستمرة','6 رصاصات، قوية من القرب','طلقة قوية تخترق الجميع','انفجار واسع','لهب قصير يخترق الكل','يعالج زملاءك ويُنعش من سقط 💚'];let lf=0;
 function fr(){if(!id||Date.now()-lf<90)return;lf=Date.now();fetch('/act?id='+id+'&d=F')}
+function gl(v){if(id)fetch('/act?id='+id+'&d=L&l='+v)}
 function sw(i){fetch('/act?id='+id+'&d=W&w='+i)}
 function hud(){const me=S.p.find(p=>p.id===id);$('bx').style.display=S.bs?'block':'none';
  const bd=S.p.slice().sort((a,b)=>b.sc-a.sc).map(p=>p.n+' '+p.sc).join(' · ');if(S.rc){$('bst').innerHTML='🏁 الجولة '+S.rc+' · '+bd}else if(!S.bs){$('bst').innerHTML=''}if(!S.bs)return;
