@@ -54,6 +54,23 @@ const GL = (n, cw, ch, seed, nd, ng, fog) => ({
 
 // # جدار | S بداية | E مخرج | k مفتاح | D باب | B صندوق | 1-4 لوحات ضغط | a-d بوابات (a تفتح بلوحة 1 ...)
 // لإضافة مراحل جديدة: أضيفوا عنصراً هنا فقط.
+// ساحة الفرعون (S = أماكن بداية اللاعبين)
+const ARENA = [
+  '###########################',
+  '#.........................#',
+  '#.........................#',
+  '#.....##.........##.......#',
+  '#.....##.........##.......#',
+  '#.........................#',
+  '#S........................#',
+  '#S........................#',
+  '#S........................#',
+  '#.........................#',
+  '#.....##.........##.......#',
+  '#.....##.........##.......#',
+  '#.........................#',
+  '#.........................#',
+  '###########################'];
 const LV = [
   { n: '1 - المفتاح والباب', h: 'خذوا المفتاح 🔑 لفتح الباب 🔒 ثم اجتمعوا كلكم عند العلم 🏁', m: [
     '##############',
@@ -93,6 +110,12 @@ const LV = [
   GL('13 - الكهف العميق', 24, 14, 81, 5, 2, 4),
   GL('14 - الاختبار الأخير', 26, 15, 91, 4, 4, 4),
   GL('15 - الكابوس 😈', 28, 16, 2026, 6, 4, 3),
+  GL('16 - سرداب البوابات', 18, 12, 101, 2, 3, 4),
+  GL('17 - الممر الملعون', 22, 13, 111, 5, 3, 3),
+  GL('18 - مقبرة الملوك', 26, 15, 121, 3, 4, 3),
+  GL('19 - المتاهة الأخيرة', 30, 16, 131, 6, 4, 3),
+  GL('20 - بوابة الفرعون', 32, 18, 141, 8, 4, 2),
+  { n: '21 - الفرعون الملعون 👑', boss: 1, m: ARENA, h: 'اختاروا أسلحتكم 🔫 وتعاونوا! الفرعون يتحصّن بالدرع 🛡️: دمّروا الأبراج 🗿 لكسره، وانتبهوا من المومياوات 🧟' },
 ];
 
 const COL = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#9b59b6', '#1abc9c', '#fd79a8'];
@@ -105,7 +128,7 @@ function mk() {
 }
 function add(r, name) {
   const id = String(++N), st = r.G.starts[0];
-  r.P[id] = { n: name, c: COL[r.n++ % COL.length], last: 0, x: st[0], y: st[1] }; U[id] = r; return id;
+  const k0 = r.n++; r.P[id] = { n: name, c: COL[k0 % COL.length], last: 0, x: st[0], y: st[1], hp: 100, rt: 0, w: k0 % 4, fx: 1, fy: 0 }; if (r.G.boss && !r.G.win) { r.G.boss.max += 1500; r.G.boss.hp += 1500; } U[id] = r; return id;
 }
 function load(r, i) {
   const t = LV[i].m.map(x => x.split('')), boxes = [], starts = [];
@@ -114,8 +137,9 @@ function load(r, i) {
     if (c === 'S') { starts.push([x, y]); row[x] = '.'; }
   }));
   r.G = { i, t, boxes, starts, w: t[0].length, h: t.length, keys: 0, win: 0, end: 0, t0: Date.now() };
+  if (LV[i].boss) { const mx = 3000 + 1500 * (Math.max(1, Object.keys(r.P).length) - 1); r.G.boss = { x: 22, y: 7, hp: mx, max: mx, st: 0, sh: 0, tm: 0, tc: 0, to: 0, tr: 0, ts: 0 }; r.G.bl = []; r.G.mn = []; r.G.tt = []; }
   let k = 0;
-  for (const p of Object.values(r.P)) { const s = starts[k++ % starts.length]; p.x = s[0]; p.y = s[1]; }
+  for (const p of Object.values(r.P)) { const s = starts[k++ % starts.length]; p.x = s[0]; p.y = s[1]; p.hp = 100; p.rt = 0; }
 }
 function opens(r) {
   const o = {};
@@ -126,7 +150,8 @@ function opens(r) {
   return o;
 }
 function move(r, p, dx, dy) {
-  const G = r.G; if (G.win) return;
+  const G = r.G; if (G.win || p.hp <= 0) return;
+  p.fx = dx; p.fy = dy;
   const now = Date.now(); if (now - p.last < 100) return; p.last = now;
   const nx = p.x + dx, ny = p.y + dy, o = opens(r), c = G.t[ny] && G.t[ny][nx];
   if (!c || c === '#') return;
@@ -149,10 +174,12 @@ function move(r, p, dx, dy) {
 function snap(r) {
   const G = r.G, L = LV[G.i];
   return JSON.stringify({
-    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.win ? (G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
+    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.lose ? '💀 سقط الفريق! تُعاد المعركة...' : G.win ? (G.boss ? '👑 هزمتم الفرعون! أنتم أبطال اللعبة! اضغطوا R للعب من جديد' : G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
     w: G.w, h: G.h, t: G.t.map(x => x.join('')), b: G.boxes, o: opens(r), k: G.keys, fog: L.fog || 0,
     el: Date.now() - G.t0, win: G.win,
-    p: Object.entries(r.P).map(([id, p]) => ({ id, n: p.n, x: p.x, y: p.y, c: p.c, e: Date.now() - (p.et || 0) < 3000 ? p.e : -1 })),
+    ...(G.boss ? { bs: 1, b: { x: G.boss.x, y: G.boss.y, hp: G.boss.hp, max: G.boss.max, sh: G.boss.sh, en: G.boss.st >= 3 ? 1 : 0 },
+      bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.o ? (b.aoe ? 2 : 0) : 1]), mn: G.mn.map(m => [m.x, m.y]), tt: G.tt.map(t => [t.x, t.y, t.hp]) } : {}),
+    p: Object.entries(r.P).map(([id, p]) => ({ id, n: p.n, x: p.x, y: p.y, c: p.c, e: Date.now() - (p.et || 0) < 3000 ? p.e : -1, hp: p.hp, w: p.w, f: [p.fx || 0, p.fy || 0] })),
   });
 }
 function push(r) { const d = 'data: ' + snap(r) + '\n\n'; for (const s of r.C.values()) s.write(d); }
@@ -169,6 +196,87 @@ const ICON = { '192': Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQA
 const MANIFEST = JSON.stringify({ name: 'مغامرة الفريق', short_name: 'مغامرة', start_url: '/', display: 'standalone', background_color: '#12141c', theme_color: '#12141c', lang: 'ar', dir: 'rtl',
   icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] });
 const PRIVACY = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سياسة الخصوصية</title><style>body{font-family:system-ui;max-width:640px;margin:auto;padding:20px;line-height:1.8;background:#12141c;color:#eee}</style></head><body><h1>سياسة الخصوصية - مغامرة الفريق</h1><p>لا نطلب منك تسجيل حساب ولا بريدًا إلكترونيًا ولا أي بيانات شخصية.</p><p>الاسم الذي تكتبه يُستخدم فقط ليراه اللاعبون في غرفتك أثناء اللعب، ويُحذف من الذاكرة عند خروجك أو إغلاق الغرفة. لا نخزّنه في قاعدة بيانات.</p><p>قد نستخدم لاحقًا خدمات إعلانات من أطراف ثالثة، وقد تستخدم هذه الخدمات ملفات تعريف الارتباط وفق سياساتها الخاصة. سنحدّث هذه الصفحة عند حدوث ذلك.</p><p>للتواصل: يمكنك مراسلة مطوّر اللعبة عبر وسيلة التواصل المنشورة مع اللعبة.</p></body></html>';
+
+
+// ================= معركة الفرعون =================
+const WP = [
+  { cd: 140, d: 7, v: 18, life: 1.3, pel: 1, sp: .05 },                 // AK-47
+  { cd: 800, d: 8, v: 15, life: .5, pel: 6, sp: .22 },                  // شوتجن
+  { cd: 1200, d: 60, v: 34, life: 1, pel: 1, sp: 0, pi: 1 },            // قنّاصة (تخترق)
+  { cd: 1900, d: 40, v: 10, life: 2.2, pel: 1, sp: 0, aoe: 2.3 },       // RPG (انفجار)
+];
+const TP = [[12, 2], [12, 12], [13, 7], [5, 7], [20, 3], [20, 11]];
+const near = (ps, x, y) => ps.reduce((a, p) => !a || Math.hypot(p.x - x, p.y - y) < Math.hypot(a.x - x, a.y - y) ? p : a, null);
+function hurt(p, d) { if (p.hp <= 0) return; p.hp -= d; if (p.hp <= 0) { p.hp = 0; p.rt = Date.now() + 6000; } }
+function bfree(G, x, y) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = G.t[y + b] && G.t[y + b][x + a]; if (!c || c === '#') return false; } return true; }
+function hitB(G, d) { const B = G.boss; if (B.sh) return; B.hp -= d; if (B.hp <= 0) { B.hp = 0; G.win = 1; G.end = 1; G.bl = []; } }
+function boom(G, x, y, R, d) {
+  const B = G.boss; if (Math.abs(x - B.x) <= 1.5 + R && Math.abs(y - B.y) <= 1.5 + R) hitB(G, d);
+  for (const m of G.mn) if (Math.hypot(m.x - x, m.y - y) <= R) m.hp -= d;
+  for (const t of G.tt) if (Math.hypot(t.x - x, t.y - y) <= R) t.hp -= d;
+}
+function fire(r, p) {
+  const G = r.G; if (!G.boss || G.win || p.hp <= 0) return;
+  const now = Date.now(), W = WP[p.w || 0]; if (now < (p.nf || 0)) return; p.nf = now + W.cd;
+  const base = Math.atan2(p.fy || 0, p.fx === undefined ? 1 : p.fx);
+  for (let i = 0; i < W.pel; i++) { const a = base + (Math.random() - .5) * 2 * W.sp; G.bl.push({ x: p.x, y: p.y, vx: Math.cos(a) * W.v, vy: Math.sin(a) * W.v, d: W.d, life: W.life, pi: W.pi, aoe: W.aoe, o: 1, hit: new Set() }); }
+}
+function orb(G, x, y, a, v) { G.bl.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, d: 12, life: 4, o: 0 }); }
+function bossTick(r) {
+  const G = r.G, B = G.boss; if (!B || G.win) return;
+  const now = Date.now(), ps = Object.values(r.P);
+  for (const p of ps) if (p.hp <= 0 && now >= p.rt) { p.hp = 100; const s = G.starts[0]; p.x = s[0]; p.y = s[1]; }
+  const al = ps.filter(p => p.hp > 0);
+  if (ps.length && !al.length && !G.lose) G.lose = now;
+  if (G.lose && now - G.lose > 2500) { load(r, G.i); return; }
+  const spawn = n => { G.tt = TP.slice(0, n).map(([x, y]) => ({ x, y, hp: 250 })); };
+  if (B.st === 0 && B.hp <= B.max * .66) { B.st = 1; B.sh = 1; B.hp = Math.ceil(B.max * .66); spawn(3); }
+  if (B.st === 2 && B.hp <= B.max * .33) { B.st = 3; B.sh = 1; B.hp = Math.ceil(B.max * .33); spawn(4); }
+  if (B.sh && !G.tt.length) { B.sh = 0; B.st++; }
+  const en = B.st >= 3;
+  if (B.sh && now >= B.ts && G.mn.length < 5) {
+    B.ts = now + 4500;
+    for (const [a, b] of [[-3, 0], [0, -3], [0, 3], [-3, 3], [-3, -3]].sort(() => Math.random() - .5)) {
+      const x = B.x + a, y = B.y + b, c = G.t[y] && G.t[y][x]; if (c && c !== '#') { G.mn.push({ x, y, hp: 40, mv: 0, tc: 0 }); break; }
+    }
+  }
+  const tg = near(al, B.x, B.y);
+  if (tg && now >= B.tm) {
+    B.tm = now + (en ? 260 : 380);
+    const dx = Math.sign(tg.x - B.x), dy = Math.sign(tg.y - B.y), ax = Math.abs(tg.x - B.x) >= Math.abs(tg.y - B.y);
+    for (const [mx, my] of ax ? [[dx, 0], [0, dy]] : [[0, dy], [dx, 0]]) if ((mx || my) && bfree(G, B.x + mx, B.y + my)) { B.x += mx; B.y += my; break; }
+  }
+  if (now >= B.tc) { const hit = al.filter(p => Math.abs(p.x - B.x) <= 2 && Math.abs(p.y - B.y) <= 2); if (hit.length) { B.tc = now + 800; hit.forEach(p => hurt(p, 30)); } }
+  if (tg && now >= B.to) { B.to = now + (en ? 1600 : 2200); const a = Math.atan2(tg.y - B.y, tg.x - B.x); [-.3, 0, .3].forEach(o => orb(G, B.x, B.y, a + o, 6.5)); }
+  if (en && now >= B.tr) { B.tr = now + 3500; for (let i = 0; i < 12; i++) orb(G, B.x, B.y, i * Math.PI / 6, 5); }
+  for (const m of G.mn) {
+    const t2 = near(al, m.x, m.y); if (!t2) continue;
+    if (now >= m.mv) { m.mv = now + 450; const dx = Math.sign(t2.x - m.x), dy = Math.sign(t2.y - m.y), ax = Math.abs(t2.x - m.x) >= Math.abs(t2.y - m.y);
+      for (const [mx, my] of ax ? [[dx, 0], [0, dy]] : [[0, dy], [dx, 0]]) { const c = G.t[m.y + my] && G.t[m.y + my][m.x + mx]; if ((mx || my) && c && c !== '#') { m.x += mx; m.y += my; break; } } }
+    if (now >= m.tc && Math.abs(t2.x - m.x) <= 1 && Math.abs(t2.y - m.y) <= 1) { m.tc = now + 700; hurt(t2, 10); }
+  }
+  const nb = [];
+  for (const b of G.bl) {
+    let dead = false;
+    for (let s = 0; s < 3 && !dead; s++) {
+      b.x += b.vx * .1 / 3; b.y += b.vy * .1 / 3;
+      const c = G.t[Math.round(b.y)] && G.t[Math.round(b.y)][Math.round(b.x)];
+      if (!c || c === '#') { dead = true; if (b.aoe) boom(G, b.x, b.y, b.aoe, b.d); break; }
+      if (b.o) {
+        let hit = false;
+        if (Math.abs(b.x - B.x) <= 1.5 && Math.abs(b.y - B.y) <= 1.5 && !b.hit.has('B')) { b.hit.add('B'); hitB(G, b.d); hit = true; }
+        for (const m of G.mn) if (!hit && Math.hypot(m.x - b.x, m.y - b.y) < .75 && !b.hit.has(m)) { b.hit.add(m); m.hp -= b.d; hit = true; }
+        for (const t of G.tt) if (!hit && Math.hypot(t.x - b.x, t.y - b.y) < .75 && !b.hit.has(t)) { b.hit.add(t); t.hp -= b.d; hit = true; }
+        if (hit) { if (b.aoe) { boom(G, b.x, b.y, b.aoe, b.d); dead = true; } else if (!b.pi) dead = true; }
+      } else for (const p of al) if (p.hp > 0 && Math.hypot(p.x - b.x, p.y - b.y) < .65) { hurt(p, b.d); dead = true; break; }
+    }
+    b.life -= .1;
+    if (!dead && b.life <= 0) { dead = true; if (b.aoe && b.o) boom(G, b.x, b.y, b.aoe, b.d); }
+    if (!dead) nb.push(b);
+  }
+  G.bl = nb; G.mn = G.mn.filter(m => m.hp > 0); G.tt = G.tt.filter(t => t.hp > 0);
+}
+setInterval(() => { for (const r of Object.values(R)) if (r.G.boss && Object.keys(r.P).length) { bossTick(r); push(r); } }, 100);
 
 const json = (s, code, o) => { s.writeHead(code, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); };
 http.createServer((q, s) => {
@@ -199,6 +307,8 @@ http.createServer((q, s) => {
       const d = u.searchParams.get('d');
       if (d === 'R') load(r, r.G.end ? 0 : r.G.i);
       else if (d === 'E') { const e = parseInt(u.searchParams.get('e')), p = r.P[id]; if (p && e >= 0 && e < 5) { p.e = e; p.et = Date.now(); setTimeout(() => R[r.code] && push(r), 3100); } }
+      else if (d === 'F') { const p = r.P[id]; if (p) fire(r, p); }
+      else if (d === 'W') { const p = r.P[id], w = parseInt(u.searchParams.get('w')); if (p && w >= 0 && w < 4) p.w = w; }
       else if (d === 'L') { const l = parseInt(u.searchParams.get('l')); if (l >= 0 && l < LV.length) load(r, l); }
       else { const v = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[d]; if (v) move(r, r.P[id], v[0], v[1]); }
       push(r);
