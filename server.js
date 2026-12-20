@@ -117,6 +117,8 @@ const LV = [
   GL('20 - بوابة الفرعون', 32, 18, 141, 8, 4, 2),
   { n: '21 - الفرعون الملعون 👑', boss: 1, m: ARENA, h: 'اختاروا أسلحتكم 🔫 وتعاونوا! الفرعون يتحصّن بالدرع 🛡️: دمّروا الأبراج 🗿 لكسره، وانتبهوا من المومياوات 🧟' },
   { n: '22 - وضع البقاء 🧟', surv: 1, m: ARENA, h: 'موجات مومياوات لا تنتهي! كل موجة أقوى. تُشفى صحتكم بين الموجات. كم موجة تصمدون؟ 💚 المسعف يُنعش من سقط' },
+  { n: '23 - سباق المتاهات 🏁', race: 1, m: ARENA, h: '🏁 سباق! متاهة جديدة كل جولة، وأول من يصل إلى 🏁 يكسب نقطة. الفائز بالمباراة أول من يجمع 5 نقاط' },
+  { n: '24 - قتال اللاعبين 🔫', pvp: 1, m: ARENA, h: '🔫 كل لاعب ضد الجميع! اختر سلاحك، واحتمِ بالأعمدة. أول من يصل إلى 10 قتلات يفوز 🏆' },
 ];
 
 const COL = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#9b59b6', '#1abc9c', '#fd79a8'];
@@ -129,10 +131,11 @@ function mk() {
 }
 function add(r, name) {
   const id = String(++N), st = r.G.starts[0];
-  const k0 = r.n++; r.P[id] = { n: name, c: COL[k0 % COL.length], last: 0, x: st[0], y: st[1], hp: 100, rt: 0, w: k0 % 4, fx: 1, fy: 0 }; if (r.G.boss && !r.G.win) { r.G.boss.max += 1500; r.G.boss.hp += 1500; } U[id] = r; return id;
+  const k0 = r.n++; r.P[id] = { id, n: name, c: COL[k0 % COL.length], last: 0, x: st[0], y: st[1], hp: 100, rt: 0, w: k0 % 4, fx: 1, fy: 0 }; if (r.G.boss && !r.G.win) { r.G.boss.max += 1500; r.G.boss.hp += 1500; } U[id] = r; return id;
 }
 function load(r, i) {
-  const t = LV[i].m.map(x => x.split('')), boxes = [], starts = [];
+  if (LV[i].race) { if (r.keepRS) r.rn = (r.rn || 0) + 1; else { r.rsc = {}; r.rn = 1; } r.keepRS = 0; }
+  const t = (LV[i].race ? maze(13, 9, (Math.random() * 1e9) | 0) : LV[i].m).map(x => x.split('')), boxes = [], starts = [];
   t.forEach((row, y) => row.forEach((c, x) => {
     if (c === 'B') { boxes.push({ x, y }); row[x] = '.'; }
     if (c === 'S') { starts.push([x, y]); row[x] = '.'; }
@@ -141,6 +144,8 @@ function load(r, i) {
   if (LV[i].boss || LV[i].surv) { const mx = 3000 + 1500 * (Math.max(1, Object.keys(r.P).length) - 1); r.G.boss = { x: 22, y: 7, hp: mx, max: mx, st: 0, sh: 0, tm: 0, tc: 0, to: 0, tr: 0, ts: 0 }; if (LV[i].surv) Object.assign(r.G.boss, { off: 1, x: -10, y: -10, hp: 1, max: 1, st: 2, sh: 1, wave: 0, cl: 0 }); r.G.bl = []; r.G.mn = []; r.G.tt = []; }
   let k = 0;
   for (const p of Object.values(r.P)) { const s = starts[k++ % starts.length]; p.x = s[0]; p.y = s[1]; p.hp = 100; p.rt = 0; }
+  if (LV[i].race) r.G.race = 1;
+  if (LV[i].pvp) { r.G.pvp = 1; r.G.bl = []; Object.values(r.P).forEach((p, j) => { const s = SP[j % SP.length]; p.x = s[0]; p.y = s[1]; p.kills = 0; p.inv = Date.now() + 2000; }); }
 }
 function opens(r) {
   const o = {};
@@ -166,6 +171,13 @@ function move(r, p, dx, dy) {
   }
   p.x = nx; p.y = ny;
   if (G.t[ny][nx] === 'k') { G.keys++; G.t[ny][nx] = '.'; }
+  if (G.race) {
+    if (G.t[ny][nx] === 'E') {
+      G.win = 1; G.rw = p.n; r.rsc[p.id] = (r.rsc[p.id] || 0) + 1;
+      if (r.rsc[p.id] >= 5) G.end = 1; else setTimeout(() => { if (R[r.code] && r.G === G) { r.keepRS = 1; load(r, G.i); push(r); } }, 4000);
+    }
+    return;
+  }
   const all = Object.values(r.P);
   if (all.length && all.every(q => G.t[q.y][q.x] === 'E')) {
     G.win = 1;
@@ -175,12 +187,14 @@ function move(r, p, dx, dy) {
 function snap(r) {
   const G = r.G, L = LV[G.i];
   return JSON.stringify({
-    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.lose ? '💀 سقط الفريق! ' + (G.boss && G.boss.off ? 'وصلتم للموجة ' + G.boss.wave + ' 🏆 ' : '') + 'تُعاد المعركة...' : G.win ? (G.boss ? '👑 هزمتم الفرعون! أنتم أبطال اللعبة! اضغطوا R للعب من جديد' : G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
+    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.lose ? '💀 سقط الفريق! ' + (G.boss && G.boss.off ? 'وصلتم للموجة ' + G.boss.wave + ' 🏆 ' : '') + 'تُعاد المعركة...' : G.win && (G.race || G.pvp) ? ('🏆 فاز ' + G.rw + (G.end ? ' بالمباراة! اضغطوا R لمباراة جديدة' : ' بالجولة! جولة جديدة بعد لحظات...')) : G.win ? (G.boss ? '👑 هزمتم الفرعون! أنتم أبطال اللعبة! اضغطوا R للعب من جديد' : G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
     w: G.w, h: G.h, t: G.t.map(x => x.join('')), b: G.boxes, o: opens(r), k: G.keys, fog: L.fog || 0,
     el: Date.now() - G.t0, win: G.win,
     ...(G.boss ? { bs: 1, b: { x: G.boss.x, y: G.boss.y, hp: G.boss.hp, max: G.boss.max, sh: G.boss.sh, en: G.boss.st >= 3 ? 1 : 0, off: G.boss.off ? 1 : 0, wave: G.boss.wave || 0 },
       bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.o ? (b.aoe ? 2 : b.heal ? 3 : b.fl ? 4 : 0) : 1]), mn: G.mn.map(m => [m.x, m.y]), tt: G.tt.map(t => [t.x, t.y, t.hp]) } : {}),
-    p: Object.entries(r.P).map(([id, p]) => ({ id, n: p.n, x: p.x, y: p.y, c: p.c, e: Date.now() - (p.et || 0) < 3000 ? p.e : -1, hp: p.hp, w: p.w, f: [p.fx || 0, p.fy || 0] })),
+    ...(G.race ? { rc: r.rn } : {}),
+    ...(G.pvp ? { bs: 1, pv: 1, kf: G.kf || '', b: { x: -10, y: -10, hp: 1, max: 1, sh: 0, en: 0, off: 1, wave: 0 }, bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.aoe ? 2 : b.fl ? 4 : 0]), mn: [], tt: [] } : {}),
+    p: Object.entries(r.P).map(([id, p]) => ({ id, n: p.n, x: p.x, y: p.y, c: p.c, e: Date.now() - (p.et || 0) < 3000 ? p.e : -1, hp: p.hp, w: p.w, f: [p.fx || 0, p.fy || 0], sc: G.race ? ((r.rsc && r.rsc[id]) || 0) : (p.kills || 0) })),
   });
 }
 function push(r) { const d = 'data: ' + snap(r) + '\n\n'; for (const s of r.C.values()) s.write(d); }
@@ -219,7 +233,7 @@ function boom(G, x, y, R, d) {
   for (const t of G.tt) if (Math.hypot(t.x - x, t.y - y) <= R) t.hp -= d;
 }
 function fire(r, p) {
-  const G = r.G; if (!G.boss || G.win || p.hp <= 0) return;
+  const G = r.G; if ((!G.boss && !G.pvp) || G.win || p.hp <= 0) return;
   const now = Date.now(), W = WP[p.w || 0]; if (now < (p.nf || 0)) return; p.nf = now + W.cd;
   const base = Math.atan2(p.fy || 0, p.fx === undefined ? 1 : p.fx);
   for (let i = 0; i < W.pel; i++) { const a = base + (Math.random() - .5) * 2 * W.sp; G.bl.push({ x: p.x, y: p.y, vx: Math.cos(a) * W.v, vy: Math.sin(a) * W.v, d: W.d, life: W.life, pi: W.pi, aoe: W.aoe, heal: W.heal, fl: W.fl, own: p, o: 1, hit: new Set() }); }
@@ -294,13 +308,56 @@ function bossTick(r) {
   }
   G.bl = nb; G.mn = G.mn.filter(m => m.hp > 0); G.tt = G.tt.filter(t => t.hp > 0);
 }
-setInterval(() => { for (const r of Object.values(R)) if (r.G.boss && Object.keys(r.P).length) { bossTick(r); push(r); } }, 100);
+
+// ================= قتال اللاعبين =================
+const SP = [[1, 1], [25, 1], [1, 13], [25, 13], [13, 7], [1, 7], [25, 7], [13, 1], [13, 13]];
+function pvpHit(r, p, d, owner) {
+  const G = r.G, now = Date.now(); if (G.win || p.hp <= 0 || now < (p.inv || 0)) return;
+  p.hp -= d;
+  if (p.hp <= 0) {
+    p.hp = 0; p.rt = now + 3000;
+    if (owner && owner !== p) {
+      owner.kills = (owner.kills || 0) + 1; G.kf = owner.n + ' 🔫 ' + p.n;
+      if (owner.kills >= 10) { G.win = 1; G.rw = owner.n; setTimeout(() => { if (R[r.code] && r.G === G) { load(r, G.i); push(r); } }, 5000); }
+    } else G.kf = p.n + ' 💥';
+  }
+}
+function pvpBoom(r, b) { for (const q of Object.values(r.P)) if (q !== b.own && q.hp > 0 && Math.hypot(q.x - b.x, q.y - b.y) <= b.aoe) pvpHit(r, q, b.d, b.own); }
+function pvpTick(r) {
+  const G = r.G, now = Date.now(), ps = Object.values(r.P); if (G.win) return;
+  for (const p of ps) if (p.hp <= 0 && now >= p.rt) {
+    const alive = ps.filter(q => q.hp > 0 && q !== p);
+    const s = SP.reduce((a, c) => { const m = alive.length ? Math.min(...alive.map(q => Math.hypot(q.x - c[0], q.y - c[1]))) : Math.random(); return !a || m > a.m ? { c, m } : a; }, null).c;
+    p.x = s[0]; p.y = s[1]; p.hp = 100; p.inv = now + 2000;
+  }
+  const nb = [];
+  for (const b of G.bl) {
+    let dead = false;
+    for (let k = 0; k < 3 && !dead; k++) {
+      b.x += b.vx * .1 / 3; b.y += b.vy * .1 / 3;
+      const c = G.t[Math.round(b.y)] && G.t[Math.round(b.y)][Math.round(b.x)];
+      if (!c || c === '#') { dead = true; if (b.aoe) pvpBoom(r, b); break; }
+      for (const p of ps) {
+        if (p === b.own || p.hp <= 0 || b.hit.has(p) || Math.hypot(p.x - b.x, p.y - b.y) >= .7) continue;
+        b.hit.add(p);
+        if (b.aoe) { pvpBoom(r, b); dead = true; } else { pvpHit(r, p, b.d, b.own); if (!b.pi) dead = true; }
+        if (dead) break;
+      }
+    }
+    b.life -= .1;
+    if (!dead && b.life <= 0) { dead = true; if (b.aoe) pvpBoom(r, b); }
+    if (!dead) nb.push(b);
+  }
+  G.bl = nb;
+}
+setInterval(() => { for (const r of Object.values(R)) if ((r.G.boss || r.G.pvp) && Object.keys(r.P).length) { (r.G.boss ? bossTick : pvpTick)(r); push(r); } }, 100);
 
 const json = (s, code, o) => { s.writeHead(code, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o)); };
 http.createServer((q, s) => {
   const u = new URL(q.url, 'http://x'), id = u.searchParams.get('id'), nm = (u.searchParams.get('n') || 'لاعب').slice(0, 10);
   if (u.pathname === '/') { s.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' }); return s.end(fs.readFileSync(__dirname + '/index.html')); }
   if (u.pathname === '/health') return s.end('ok');
+  if (u.pathname === '/levels') return json(s, 200, LV.map(l => l.n));
   if (u.pathname === '/manifest.json') { s.writeHead(200, { 'Content-Type': 'application/manifest+json' }); return s.end(MANIFEST); }
   if (u.pathname === '/icon-192.png' || u.pathname === '/icon-512.png') { s.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public,max-age=86400' }); return s.end(ICON[u.pathname.slice(6, 9)]); }
   if (u.pathname === '/sw.js') { s.writeHead(200, { 'Content-Type': 'text/javascript' }); return s.end("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('fetch',()=>{});"); }

@@ -12,18 +12,19 @@ canvas{max-width:100%;touch-action:none}
 input,.go{font-size:20px;padding:10px;border-radius:10px;border:0}
 </style></head><body>
 <div id="join"><h1>🧩 مغامرة الفريق</h1><input id="nm" placeholder="اسمك" maxlength="10"><input id="rc2" placeholder="كود الغرفة (4 أحرف)" maxlength="4" style="text-transform:uppercase"><button class="go" onclick="go(1)">دخول الغرفة</button><button class="go" onclick="go(0)">➕ إنشاء غرفة جديدة</button><details style="max-width:320px;font-size:14px;line-height:1.7"><summary>❓ كيف تلعب؟</summary>🎯 الهدف: يصل <b>كل</b> اللاعبين إلى العلم 🏁<br>🔑 المفتاح يفتح باب 🔒 واحدًا (مشترك للفريق)<br>📦 ادفعوا الصناديق فوق اللوحات الملونة<br>🚪 البوابة الملونة تفتح طالما يقف أحد على لوحة بنفس لونها: واحد يقف والثاني يمر ثم يتبادلان<br>🌫️ في الضباب تعاونوا للاستكشاف<br>⌨️ الأسهم أو WASD · R: إعادة المرحلة</details><small><a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></small></div>
-<div id="bar"><b id="lv"></b> · ⏱ <span id="tm">0</span>ث · 🔑 <span id="ky">0</span> · 🏠 <b id="rcode"></b> <button onclick="sh()">🔗 دعوة</button> <select id="ls" onchange="fetch('/act?id='+id+'&d=L&l='+this.value)"></select> <button id="mt" onclick="mute()">🔊</button><div id="pl"></div><div id="bst"></div><div id="hint"></div></div>
+<div id="bar"><b id="lv"></b> · ⏱ <span id="tm">0</span>ث · 🔑 <span id="ky">0</span> · 🏠 <b id="rcode"></b> <button onclick="sh()">🔗 دعوة</button> <select id="ls" style="max-width:150px" onchange="fetch('/act?id='+id+'&d=L&l='+this.value)"></select> <button id="mt" onclick="mute()">🔊</button><div id="pl"></div><div id="bst"></div><div id="hint"></div></div>
 <canvas id="c"></canvas><div id="em"></div><div id="bx" style="display:none"><div id="wp"></div><button id="fb" style="font-size:22px;width:92%;max-width:420px;padding:14px;margin:6px;border-radius:14px;border:0;background:#c0392b;color:#fff">🔫 إطلاق (Space)</button></div>
 <div id="pad"><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><button data-d="R">↻</button><button data-d="r">▶</button><span></span><button data-d="d">▼</button><span></span></div>
 <script>
-let id,S,rt=0,ex=[],ek=-1,la=0;
+let id,S,rt=0,ex=[],ek=-1,la=0,LN=[];
 const WN=['🔫 AK-47','💥 شوتجن','🎯 قنّاصة','🚀 RPG','🔥 لهب','💚 مسعف'],WD=['نيران سريعة مستمرة','6 رصاصات، قوية من القرب','طلقة قوية تخترق الجميع','انفجار واسع','لهب قصير يخترق الكل','يعالج زملاءك ويُنعش من سقط 💚'];let lf=0;
 function fr(){if(!id||Date.now()-lf<90)return;lf=Date.now();fetch('/act?id='+id+'&d=F')}
 function sw(i){fetch('/act?id='+id+'&d=W&w='+i)}
 function hud(){const me=S.p.find(p=>p.id===id);$('bx').style.display=S.bs?'block':'none';
- if(!S.bs){$('bst').innerHTML='';return}
- const B=S.b;if(B.off){$('bst').innerHTML='🧟 الموجة '+B.wave+' · الأعداء: '+S.mn.length+' · ❤️ '+(me?me.hp:0)}else $('bst').innerHTML='👑 الفرعون '+(B.sh?'🛡️ محمي: دمّروا الأبراج 🗿':'')+(B.en?' 😡':'')+'<div style="background:#400;height:10px;border-radius:5px;margin:4px auto;max-width:420px"><div style="background:#e74c3c;height:10px;border-radius:5px;width:'+Math.max(0,100*B.hp/B.max)+'%"></div></div>❤️ '+(me?me.hp:0);
+ const bd=S.p.slice().sort((a,b)=>b.sc-a.sc).map(p=>p.n+' '+p.sc).join(' · ');if(S.rc){$('bst').innerHTML='🏁 الجولة '+S.rc+' · '+bd}else if(!S.bs){$('bst').innerHTML=''}if(!S.bs)return;
+ const B=S.b;if(S.pv){$('bst').innerHTML='🔫 '+bd+(S.kf?'<div style="font-size:13px;color:#aaa">'+S.kf+'</div>':'')+'❤️ '+(me?me.hp:0)}else if(B.off){$('bst').innerHTML='🧟 الموجة '+B.wave+' · الأعداء: '+S.mn.length+' · ❤️ '+(me?me.hp:0)}else $('bst').innerHTML='👑 الفرعون '+(B.sh?'🛡️ محمي: دمّروا الأبراج 🗿':'')+(B.en?' 😡':'')+'<div style="background:#400;height:10px;border-radius:5px;margin:4px auto;max-width:420px"><div style="background:#e74c3c;height:10px;border-radius:5px;width:'+Math.max(0,100*B.hp/B.max)+'%"></div></div>❤️ '+(me?me.hp:0);
  $('wp').innerHTML=WN.map((w,i)=>'<button onclick="sw('+i+')" style="margin:3px;padding:8px 10px;border-radius:10px;border:0;color:#fff;background:'+(me&&me.w===i?'#c0392b':'#2b3045')+'">'+w+'</button>').join('')+'<div style="font-size:13px;color:#aaa">'+(me?WD[me.w]:'')+'</div>'}
+fetch('/levels').then(r=>r.json()).then(j=>{LN=j;$('ls').innerHTML=''}).catch(()=>{});
 let AC,MU=false;try{MU=localStorage.mu==='1'}catch(e){}
 const EM=['👍','😂','🆘','❤️','🔥'];
 function tn(f,d,ty,v,f2){if(MU||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.06,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}
@@ -84,7 +85,7 @@ function draw(){
  cx.font='bold '+(cs*.5)+'px sans-serif';
  for(const p of S.p){const m=p.x*cs+cs/2,n=p.y*cs+cs/2;if(S.bs&&p.hp<=0){cx.font=(cs*.7)+'px sans-serif';cx.fillText('💀',m,n);cx.font='bold '+(cs*.5)+'px sans-serif';continue}cx.fillStyle=p.c;cx.beginPath();cx.arc(m,n,cs*.38,0,7);cx.fill();
   cx.lineWidth=p.id===id?3:1;cx.strokeStyle='#fff';cx.stroke();cx.fillStyle='#000';cx.fillText(p.n[0],m,n);if(S.bs){cx.fillStyle='#fff';cx.fillRect(m+p.f[0]*cs*.45-2,n+p.f[1]*cs*.45-2,4,4);cx.fillStyle='#400';cx.fillRect(m-cs*.4,n-cs*.62,cs*.8,3);cx.fillStyle='#2ecc71';cx.fillRect(m-cs*.4,n-cs*.62,cs*.8*p.hp/100,3)}if(p.e>=0){cx.font=(cs*.8)+'px sans-serif';cx.fillText(EM[p.e],m,n-cs*.8);cx.font='bold '+(cs*.5)+'px sans-serif'}}
- const ls=$('ls');if(ls.options.length!==S.nl){ls.innerHTML='';for(let i=0;i<S.nl;i++)ls.add(new Option('مرحلة '+(i+1),i))}if(document.activeElement!==ls)ls.value=S.lv;hud();$('lv').textContent=S.lvl;$('rcode').textContent=S.code;$('ky').textContent=S.k;$('hint').textContent=S.hint;
+ const ls=$('ls');if(ls.options.length!==S.nl){ls.innerHTML='';for(let i=0;i<S.nl;i++)ls.add(new Option(LN[i]||'مرحلة '+(i+1),i))}if(document.activeElement!==ls)ls.value=S.lv;hud();$('lv').textContent=S.lvl;$('rcode').textContent=S.code;$('ky').textContent=S.k;$('hint').textContent=S.hint;
  $('pl').textContent='👥 '+S.p.map(p=>p.n).join('، ');
 }
 </script></body></html>
