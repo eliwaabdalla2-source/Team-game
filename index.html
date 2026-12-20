@@ -12,7 +12,7 @@ canvas{max-width:100%;touch-action:none}
 input,.go{font-size:20px;padding:10px;border-radius:10px;border:0}
 </style></head><body>
 <div id="join"><h1>🧩 مغامرة الفريق</h1><input id="nm" placeholder="اسمك" maxlength="10"><input id="rc2" placeholder="كود الغرفة (4 أحرف)" maxlength="4" style="text-transform:uppercase"><button class="go" onclick="go(1)">دخول الغرفة</button><button class="go" onclick="go(0)">➕ إنشاء غرفة جديدة</button><small>الحركة: الأسهم أو WASD · R: إعادة المرحلة</small></div>
-<div id="bar"><b id="lv"></b> · ⏱ <span id="tm">0</span>ث · 🔑 <span id="ky">0</span> · 🏠 <b id="rcode"></b> <button onclick="sh()">🔗 دعوة</button><div id="pl"></div><div id="hint"></div></div>
+<div id="bar"><b id="lv"></b> · ⏱ <span id="tm">0</span>ث · 🔑 <span id="ky">0</span> · 🏠 <b id="rcode"></b> <button onclick="sh()">🔗 دعوة</button> <select id="ls" onchange="fetch('/act?id='+id+'&d=L&l='+this.value)"></select><div id="pl"></div><div id="hint"></div></div>
 <canvas id="c"></canvas>
 <div id="pad"><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><button data-d="R">↻</button><button data-d="r">▶</button><span></span><button data-d="d">▼</button><span></span></div>
 <script>
@@ -54,7 +54,7 @@ function draw(){
  cx.font='bold '+(cs*.5)+'px sans-serif';
  for(const p of S.p){const m=p.x*cs+cs/2,n=p.y*cs+cs/2;cx.fillStyle=p.c;cx.beginPath();cx.arc(m,n,cs*.38,0,7);cx.fill();
   cx.lineWidth=p.id===id?3:1;cx.strokeStyle='#fff';cx.stroke();cx.fillStyle='#000';cx.fillText(p.n[0],m,n)}
- $('lv').textContent=S.lvl;$('rcode').textContent=S.code;$('ky').textContent=S.k;$('hint').textContent=S.hint;
+ const ls=$('ls');if(ls.options.length!==S.nl){ls.innerHTML='';for(let i=0;i<S.nl;i++)ls.add(new Option('مرحلة '+(i+1),i))}if(document.activeElement!==ls)ls.value=S.lv;$('lv').textContent=S.lvl;$('rcode').textContent=S.code;$('ky').textContent=S.k;$('hint').textContent=S.hint;
  $('pl').textContent='👥 '+S.p.map(p=>p.n).join('، ');
 }
 </script></body></html>

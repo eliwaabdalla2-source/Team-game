@@ -149,7 +149,7 @@ function move(r, p, dx, dy) {
 function snap(r) {
   const G = r.G, L = LV[G.i];
   return JSON.stringify({
-    code: r.code, lvl: L.n, lv: G.i, hint: G.win ? (G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
+    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.win ? (G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
     w: G.w, h: G.h, t: G.t.map(x => x.join('')), b: G.boxes, o: opens(r), k: G.keys, fog: L.fog || 0,
     el: Date.now() - G.t0, win: G.win,
     p: Object.entries(r.P).map(([id, p]) => ({ id, n: p.n, x: p.x, y: p.y, c: p.c })),
@@ -187,6 +187,7 @@ http.createServer((q, s) => {
     if (r) {
       const d = u.searchParams.get('d');
       if (d === 'R') load(r, r.G.end ? 0 : r.G.i);
+      else if (d === 'L') { const l = parseInt(u.searchParams.get('l')); if (l >= 0 && l < LV.length) load(r, l); }
       else { const v = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[d]; if (v) move(r, r.P[id], v[0], v[1]); }
       push(r);
     }
