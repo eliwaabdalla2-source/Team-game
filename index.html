@@ -33,7 +33,9 @@ document.querySelectorAll('#pad button').forEach(b=>{let t;const d=b.dataset.d;
  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearInterval(t)});
 setInterval(()=>{if(S)$('tm').textContent=Math.floor((S.el+(S.win?0:Date.now()-rt))/1000)},500);
 function draw(){
- const cs=Math.max(8,Math.min(42,Math.floor((innerWidth-8)/S.w)));cv.width=S.w*cs;cv.height=S.h*cs;
+ let cs=Math.min(42,Math.floor((innerWidth-8)/S.w)),vw=S.w,vh=S.h,ox=0,oy=0;
+ if(cs<14){cs=22;vw=Math.min(S.w,Math.floor((innerWidth-8)/cs));vh=Math.min(S.h,Math.floor(innerHeight*.5/cs));const me=S.p.find(p=>p.id===id)||S.p[0]||{x:0,y:0};ox=Math.max(0,Math.min(S.w-vw,me.x-(vw>>1)));oy=Math.max(0,Math.min(S.h-vh,me.y-(vh>>1)))}
+ cv.width=vw*cs;cv.height=vh*cs;cx.translate(-ox*cs,-oy*cs);
  if(ek!==S.lv){ek=S.lv;ex=[]}
  cx.textAlign='center';cx.textBaseline='middle';cx.font=(cs*.7)+'px sans-serif';
  for(let y=0;y<S.h;y++)for(let x=0;x<S.w;x++){

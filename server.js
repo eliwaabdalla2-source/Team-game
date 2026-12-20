@@ -19,6 +19,39 @@ function maze(cw, ch, seed) {
   return g.map(r => r.join(''));
 }
 
+
+function rnd(seed) { let s = seed; return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// مولّد مراحل مضمونة الحل: متاهة + nd أبواب (مفتاح لكل باب) + ng بوابات (لوحة جانبية ولوحة بعد البوابة = غرفة هواء للاعبين)
+function gen(cw, ch, seed, nd, ng) {
+  const m = maze(cw, ch, seed).map(x => x.split('')), r = rnd(seed + 99), H = m.length, W = m[0].length, K = (x, y) => y * W + x, D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const par = { [K(1, 1)]: null }, q = [[1, 1]];
+  while (q.length) { const [x, y] = q.shift(); for (const [a, b] of D) { const X = x + a, Y = y + b; if (m[Y][X] !== '#' && !(K(X, Y) in par)) { par[K(X, Y)] = [x, y]; q.push([X, Y]); } } }
+  const path = []; for (let c = [W - 2, H - 2]; c; c = par[K(c[0], c[1])]) path.push(c); path.reverse();
+  const n = nd + ng, L = path.length, span = (L - 9) / n, types = [...'D'.repeat(nd), ...'G'.repeat(ng)].sort(() => r() - .5);
+  const idx = types.map((t, k) => 4 + Math.floor((k + .1 + .5 * r()) * span));
+  for (let k = 1; k < n; k++) if (idx[k] < idx[k - 1] + 3) idx[k] = idx[k - 1] + 3;
+  const onPath = new Set(path.map(([x, y]) => K(x, y)));
+  const reach = i => { const bl = K(path[i][0], path[i][1]), dist = { [K(1, 1)]: 0 }, qq = [[1, 1]], out = [];
+    while (qq.length) { const [x, y] = qq.shift(); out.push([x, y, dist[K(x, y)]]); for (const [a, b] of D) { const X = x + a, Y = y + b, k = K(X, Y); if (m[Y][X] === '#' || k === bl || k in dist) continue; dist[k] = dist[K(x, y)] + 1; qq.push([X, Y]); } }
+    return out; };
+  let g = 0;
+  types.forEach((t0, k) => {
+    let t = t0, i = idx[k]; const lim = k + 1 < n ? idx[k + 1] - 3 : L - 4;
+    const find = (i2, gate) => reach(i2).filter(([a, b]) => m[b][a] === '.' && (!gate || !onPath.has(K(a, b)))).sort((p, q2) => q2[2] - p[2]);
+    let cand = find(i, t === 'G');
+    while (!cand.length && i < lim) cand = find(++i, t === 'G'); // ابحث عن مكان فيه فرع جانبي للوحة
+    if (!cand.length && t === 'G') { t = 'D'; i = idx[k]; cand = find(i, false); }
+    const [x, y] = path[i], c = cand[Math.floor(r() * Math.min(4, cand.length))];
+    if (t === 'D') { m[y][x] = 'D'; m[c[1]][c[0]] = 'k'; }
+    else { g++; m[y][x] = String.fromCharCode(96 + g); m[c[1]][c[0]] = String(g); const [bx, by] = path[i + 1]; m[by][bx] = String(g); }
+  });
+  return m.map(x => x.join(''));
+}
+const GL = (n, cw, ch, seed, nd, ng, fog) => ({
+  n, m: gen(cw, ch, seed, nd, ng), fog,
+  h: [nd ? '🔑 المفاتيح مخبّأة في الأطراف، والأبواب 🔒 تستهلك مفتاحًا' : '', ng ? '🚪 البوابات الملونة: واحد يقف على اللوحة ليمرّ الآخر ثم يبدّلان (لاعبان على الأقل)' : '', fog ? '🌫️ الرؤية محدودة' : ''].filter(Boolean).join(' · '),
+});
+
 // # جدار | S بداية | E مخرج | k مفتاح | D باب | B صندوق | 1-4 لوحات ضغط | a-d بوابات (a تفتح بلوحة 1 ...)
 // لإضافة مراحل جديدة: أضيفوا عنصراً هنا فقط.
 const LV = [
@@ -49,7 +82,17 @@ const LV = [
     '#.....#....2#2....#',
     '###################'] },
   { n: '4 - المتاهة المظلمة', h: 'الرؤية محدودة! وزّعوا أنفسكم واستكشفوا المتاهة', m: maze(14, 9, 7), fog: 5 },
-  { n: '5 - الكابوس', h: 'متاهة ضخمة وضباب كثيف... بالتوفيق 😈', m: maze(22, 13, 2026), fog: 4 },
+  GL('5 - الأبواب الأولى', 11, 7, 11, 2, 0, 0),
+  GL('6 - البوابة المزدوجة', 11, 7, 12, 0, 1, 0),
+  GL('7 - مفاتيح في الظلام', 14, 9, 21, 3, 0, 6),
+  GL('8 - بوابتان', 14, 9, 31, 1, 2, 0),
+  GL('9 - الغموض', 16, 10, 42, 2, 2, 6),
+  GL('10 - برج الأبواب', 18, 11, 51, 3, 1, 5),
+  GL('11 - سباق التبديل', 20, 12, 61, 4, 2, 5),
+  GL('12 - ثلاث بوابات', 22, 13, 71, 2, 3, 4),
+  GL('13 - الكهف العميق', 24, 14, 81, 5, 2, 4),
+  GL('14 - الاختبار الأخير', 26, 15, 91, 4, 4, 4),
+  GL('15 - الكابوس 😈', 28, 16, 2026, 6, 4, 3),
 ];
 
 const COL = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#9b59b6', '#1abc9c', '#fd79a8'];
