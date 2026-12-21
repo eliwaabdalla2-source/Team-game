@@ -120,6 +120,7 @@ const LV = [
   { n: '23 - سباق المتاهات 🏁', race: 1, m: ARENA, h: '🏁 سباق! متاهة جديدة كل جولة، وأول من يصل إلى 🏁 يكسب نقطة. الفائز بالمباراة أول من يجمع 5 نقاط' },
   { n: '24 - قتال اللاعبين 🔫', pvp: 1, m: ARENA, h: '🔫 كل لاعب ضد الجميع! اختر سلاحك، واحتمِ بالأعمدة. أول من يصل إلى 10 قتلات يفوز 🏆' },
   { n: '25 - فريق ضد فريق ⚔️', team: 1, m: ARENA, h: '⚔️ الأحمر 🔴 ضد الأزرق 🔵! النيران الصديقة معطّلة، والمسعف 💚 يعالج زملاءه وينعش من سقط. أول فريق يصل إلى 15 قتلة يفوز 🏆' },
+  { n: '26 - بقاء الفريقين 🧟⚔️', surv: 1, tsv: 1, m: ARENA, h: '🧟 الأحمر 🔴 والأزرق 🔵 يواجهان المومياوات في ساحة واحدة. من يسقط يبقى ساقطًا حتى تنتهي الموجة (والمسعف 💚 ينعش زملاءه). كل مومياء تقتلونها نقطة لفريقكم. الفريق الذي يسقط كله أولًا يخسر!' },
 ];
 
 const COL = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#9b59b6', '#1abc9c', '#fd79a8'];
@@ -132,7 +133,7 @@ function mk() {
 }
 function add(r, name) {
   const id = String(++N), st = r.G.starts[0];
-  const k0 = r.n++; r.P[id] = { id, n: name, c: COL[k0 % COL.length], c0: COL[k0 % COL.length], last: 0, x: st[0], y: st[1], hp: 100, rt: 0, w: k0 % 4, fx: 1, fy: 0 }; if (r.G.boss && !r.G.win) { r.G.boss.max += 1500; r.G.boss.hp += 1500; } if (r.G.team) teamJoin(r, r.P[id]); U[id] = r; return id;
+  const k0 = r.n++; r.P[id] = { id, n: name, c: COL[k0 % COL.length], c0: COL[k0 % COL.length], last: 0, x: st[0], y: st[1], hp: 100, rt: 0, w: k0 % 4, fx: 1, fy: 0 }; if (r.G.boss && !r.G.win) { r.G.boss.max += 1500; r.G.boss.hp += 1500; } if (r.G.team || r.G.tsv) teamJoin(r, r.P[id]); U[id] = r; return id;
 }
 function load(r, i) {
   if (LV[i].race) { if (r.keepRS) r.rn = (r.rn || 0) + 1; else { r.rsc = {}; r.rn = 1; } r.keepRS = 0; }
@@ -150,6 +151,10 @@ function load(r, i) {
     r.G.pvp = 1; r.G.team = 1; r.G.bl = []; r.G.ts = [0, 0];
     Object.values(r.P).forEach((p, j) => { p.tm = j % 2; p.c = TC[p.tm]; const sp = TS[p.tm][Math.floor(j / 2) % 5]; p.x = sp[0]; p.y = sp[1]; p.kills = 0; p.inv = Date.now() + 2000; });
   } else Object.values(r.P).forEach(p => { if (p.c0) p.c = p.c0; });
+  if (LV[i].tsv) {
+    r.G.tsv = 1; r.G.ts = [0, 0];
+    Object.values(r.P).forEach((p, j) => { p.tm = j % 2; p.c = TC[p.tm]; const sp = TS[p.tm][Math.floor(j / 2) % 5]; p.x = sp[0]; p.y = sp[1]; });
+  }
   if (LV[i].pvp) { r.G.pvp = 1; r.G.bl = []; Object.values(r.P).forEach((p, j) => { const s = SP[j % SP.length]; p.x = s[0]; p.y = s[1]; p.kills = 0; p.inv = Date.now() + 2000; }); }
 }
 function opens(r) {
@@ -192,10 +197,10 @@ function move(r, p, dx, dy) {
 function snap(r) {
   const G = r.G, L = LV[G.i];
   return JSON.stringify({
-    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.lose ? '💀 سقط الفريق! ' + (G.boss && G.boss.off ? 'وصلتم للموجة ' + G.boss.wave + ' 🏆 ' : '') + 'تُعاد المعركة...' : G.win && (G.race || G.pvp) ? ('🏆 فاز ' + G.rw + (G.end ? ' بالمباراة! اضغطوا R لمباراة جديدة' : ' بالجولة! جولة جديدة بعد لحظات...')) : G.win ? (G.boss ? '👑 هزمتم الفرعون! أنتم أبطال اللعبة! اضغطوا R للعب من جديد' : G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
+    code: r.code, lvl: L.n, lv: G.i, nl: LV.length, hint: G.lose ? '💀 سقط الفريق! ' + (G.boss && G.boss.off ? 'وصلتم للموجة ' + G.boss.wave + ' 🏆 ' : '') + 'تُعاد المعركة...' : G.msg ? G.msg + ' · جولة جديدة بعد لحظات...' : G.win && (G.race || G.pvp) ? ('🏆 فاز ' + G.rw + (G.end ? ' بالمباراة! اضغطوا R لمباراة جديدة' : ' بالجولة! جولة جديدة بعد لحظات...')) : G.win ? (G.boss ? '👑 هزمتم الفرعون! أنتم أبطال اللعبة! اضغطوا R للعب من جديد' : G.end ? '🏆 أنهيتم كل المراحل! اضغطوا R للعب من جديد' : '🎉 أحسنتم! المرحلة التالية بعد لحظات...') : L.h,
     w: G.w, h: G.h, t: G.t.map(x => x.join('')), b: G.boxes, o: opens(r), k: G.keys, fog: L.fog || 0,
     el: Date.now() - G.t0, win: G.win,
-    ...(G.boss ? { bs: 1, bo: { x: G.boss.x, y: G.boss.y, hp: G.boss.hp, max: G.boss.max, sh: G.boss.sh, en: G.boss.st >= 3 ? 1 : 0, off: G.boss.off ? 1 : 0, wave: G.boss.wave || 0 },
+    ...(G.boss ? { bs: 1, ts: G.ts || 0, bo: { x: G.boss.x, y: G.boss.y, hp: G.boss.hp, max: G.boss.max, sh: G.boss.sh, en: G.boss.st >= 3 ? 1 : 0, off: G.boss.off ? 1 : 0, wave: G.boss.wave || 0 },
       bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.o ? (b.aoe ? 2 : b.heal ? 3 : b.fl ? 4 : 0) : 1]), mn: G.mn.map(m => [m.x, m.y]), tt: G.tt.map(t => [t.x, t.y, t.hp]) } : {}),
     ...(G.race ? { rc: r.rn } : {}),
     ...(G.pvp ? { bs: 1, pv: 1, ts: G.ts || 0, kf: G.kf || '', bo: { x: -10, y: -10, hp: 1, max: 1, sh: 0, en: 0, off: 1, wave: 0 }, bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.aoe ? 2 : b.fl ? 4 : 0]), mn: [], tt: [] } : {}),
@@ -232,9 +237,9 @@ const near = (ps, x, y) => ps.reduce((a, p) => !a || Math.hypot(p.x - x, p.y - y
 function hurt(p, d) { if (p.hp <= 0) return; p.hp -= d; if (p.hp <= 0) { p.hp = 0; p.rt = Date.now() + 6000; } }
 function bfree(G, x, y) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = G.t[y + b] && G.t[y + b][x + a]; if (!c || c === '#') return false; } return true; }
 function hitB(G, d) { const B = G.boss; if (B.sh || B.off) return; B.hp -= d; if (B.hp <= 0) { B.hp = 0; G.win = 1; G.end = 1; G.bl = []; } }
-function boom(G, x, y, R, d) {
+function boom(G, x, y, R, d, own) {
   const B = G.boss; if (Math.abs(x - B.x) <= 1.5 + R && Math.abs(y - B.y) <= 1.5 + R) hitB(G, d);
-  for (const m of G.mn) if (Math.hypot(m.x - x, m.y - y) <= R) m.hp -= d;
+  for (const m of G.mn) if (Math.hypot(m.x - x, m.y - y) <= R) { m.hp -= d; m.lh = own; }
   for (const t of G.tt) if (Math.hypot(t.x - x, t.y - y) <= R) t.hp -= d;
 }
 function fire(r, p) {
@@ -250,17 +255,28 @@ function survTick(G, B, al, now) {
   if (now < B.cl) return;
   B.cl = 0; B.wave++;
   for (const p of Object.values(G.rp)) { p.hp = 100; if (p.rt) p.rt = 0; const s = G.starts[0]; if (p.dead0) { p.x = s[0]; p.y = s[1]; p.dead0 = 0; } }
-  const n = Math.min(4 + B.wave * 2, 24), hp = 40 + B.wave * 8;
+  const n = Math.min((G.tsv ? 6 : 4) + B.wave * 2, G.tsv ? 30 : 24), hp = 40 + B.wave * 8;
   for (let i = 0; i < n; i++) for (let k = 0; k < 30; k++) {
-    const x = 12 + Math.floor(Math.random() * 13), y = 1 + Math.floor(Math.random() * 13), c = G.t[y] && G.t[y][x];
+    const x = G.tsv ? 9 + Math.floor(Math.random() * 9) : 12 + Math.floor(Math.random() * 13), y = 1 + Math.floor(Math.random() * 13), c = G.t[y] && G.t[y][x];
     if (c === '.' && !G.mn.some(m => m.x === x && m.y === y)) { G.mn.push({ x, y, hp, mv: 0, tc: 0 }); break; }
   }
 }
 function bossTick(r) {
   const G = r.G, B = G.boss; if (!B || G.win) return;
   const now = Date.now(), ps = Object.values(r.P); G.rp = r.P;
-  for (const p of ps) if (p.hp <= 0 && now >= p.rt) { p.hp = 100; const s = G.starts[0]; p.x = s[0]; p.y = s[1]; }
+  for (const p of ps) if (p.hp <= 0 && now >= p.rt && !G.tsv) { p.hp = 100; const s = G.starts[0]; p.x = s[0]; p.y = s[1]; }
   const al = ps.filter(p => p.hp > 0);
+  if (G.tsv) {
+    const tot = [0, 1].map(t => ps.filter(p => p.tm === t).length), alive = [0, 1].map(t => ps.filter(p => p.tm === t && p.hp > 0).length);
+    if (tot[0] && tot[1] && (!alive[0] || !alive[1])) {
+      const out = [!alive[0], !alive[1]];
+      G.win = 1;
+      G.rw = out[0] && out[1] ? (G.ts[0] === G.ts[1] ? 'تعادل 🤝' : G.ts[0] > G.ts[1] ? 'الفريق الأحمر 🔴' : 'الفريق الأزرق 🔵') : (out[0] ? 'الفريق الأزرق 🔵' : 'الفريق الأحمر 🔴');
+      G.msg = (G.rw === 'تعادل 🤝' ? '🤝 تعادل!' : '🏆 فاز ' + G.rw) + ' · وصلتم للموجة ' + B.wave + ' · المومياوات: 🔴 ' + G.ts[0] + ' : ' + G.ts[1] + ' 🔵';
+      setTimeout(() => { if (R[r.code] && r.G === G) { load(r, G.i); push(r); } }, 7000);
+      return;
+    }
+  }
   if (ps.length && !al.length && !G.lose) G.lose = now;
   if (G.lose && now - G.lose > 2500) { load(r, G.i); return; }
   if (B.off) survTick(G, B, al, now); else {
@@ -297,21 +313,22 @@ function bossTick(r) {
     for (let s = 0; s < 3 && !dead; s++) {
       b.x += b.vx * .1 / 3; b.y += b.vy * .1 / 3;
       const c = G.t[Math.round(b.y)] && G.t[Math.round(b.y)][Math.round(b.x)];
-      if (!c || c === '#') { dead = true; if (b.aoe) boom(G, b.x, b.y, b.aoe, b.d); break; }
+      if (!c || c === '#') { dead = true; if (b.aoe) boom(G, b.x, b.y, b.aoe, b.d, b.own); break; }
       if (b.o) {
         let hit = false;
-        if (b.heal) { for (const q of ps) if (q !== b.own && Math.hypot(q.x - b.x, q.y - b.y) < .75) { if (q.hp <= 0) { q.hp = 50; q.rt = 0; } else q.hp = Math.min(100, q.hp + 25); dead = true; break; } if (dead) break; }
+        if (b.heal) { for (const q of ps) if (q !== b.own && (!G.tsv || q.tm === b.own.tm) && Math.hypot(q.x - b.x, q.y - b.y) < .75) { if (q.hp <= 0) { q.hp = 50; q.rt = 0; } else q.hp = Math.min(100, q.hp + 25); dead = true; break; } if (dead) break; }
         if (Math.abs(b.x - B.x) <= 1.5 && Math.abs(b.y - B.y) <= 1.5 && !b.hit.has('B')) { b.hit.add('B'); hitB(G, b.d); hit = true; }
-        for (const m of G.mn) if (!hit && Math.hypot(m.x - b.x, m.y - b.y) < .75 && !b.hit.has(m)) { b.hit.add(m); m.hp -= b.d; hit = true; }
+        for (const m of G.mn) if (!hit && Math.hypot(m.x - b.x, m.y - b.y) < .75 && !b.hit.has(m)) { b.hit.add(m); m.hp -= b.d; m.lh = b.own; hit = true; }
         for (const t of G.tt) if (!hit && Math.hypot(t.x - b.x, t.y - b.y) < .75 && !b.hit.has(t)) { b.hit.add(t); t.hp -= b.d; hit = true; }
-        if (hit) { if (b.aoe) { boom(G, b.x, b.y, b.aoe, b.d); dead = true; } else if (!b.pi) dead = true; }
+        if (hit) { if (b.aoe) { boom(G, b.x, b.y, b.aoe, b.d, b.own); dead = true; } else if (!b.pi) dead = true; }
       } else for (const p of al) if (p.hp > 0 && Math.hypot(p.x - b.x, p.y - b.y) < .65) { hurt(p, b.d); dead = true; break; }
     }
     b.life -= .1;
-    if (!dead && b.life <= 0) { dead = true; if (b.aoe && b.o) boom(G, b.x, b.y, b.aoe, b.d); }
+    if (!dead && b.life <= 0) { dead = true; if (b.aoe && b.o) boom(G, b.x, b.y, b.aoe, b.d, b.own); }
     if (!dead) nb.push(b);
   }
-  G.bl = nb; G.mn = G.mn.filter(m => m.hp > 0); G.tt = G.tt.filter(t => t.hp > 0);
+  G.bl = nb; if (G.tsv) for (const m of G.mn) if (m.hp <= 0 && m.lh && m.lh.tm !== undefined) G.ts[m.lh.tm]++;
+  G.mn = G.mn.filter(m => m.hp > 0); G.tt = G.tt.filter(t => t.hp > 0);
 }
 
 // ================= قتال اللاعبين =================
