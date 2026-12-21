@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>مغامرة الفريق</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#12141c"><link rel="apple-touch-icon" href="/icon-192.png">
+<title>مغامرة الفريق</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#12141c"><meta name="description" content="لعبة ألغاز ومتاهات وقتال تعاونية مع الأصدقاء: فرعون بأسلحة، وبقاء، وسباق، وفريق ضد فريق. بدون تحميل!"><meta property="og:title" content="مغامرة الفريق"><meta property="og:description" content="تعال العب معي: ألغاز، متاهات، فرعون، وقتال مع الأصدقاء 🧩🔫"><link rel="apple-touch-icon" href="/icon-192.png">
 <style>
 body{margin:0;background:#12141c;color:#eee;font-family:system-ui,sans-serif;text-align:center}
 #bar{padding:8px;font-size:15px}#hint{color:#ffd166;margin-top:4px}
@@ -10,8 +10,28 @@ canvas{max-width:100%;touch-action:none}
 #pad button{height:56px;font-size:24px;border-radius:12px;border:0;background:#2b3045;color:#fff}
 #join{position:fixed;inset:0;background:#12141c;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center}
 input,.go{font-size:20px;padding:10px;border-radius:10px;border:0}
+
+#join{overflow-y:auto;justify-content:flex-start;align-items:stretch;background:radial-gradient(ellipse at top,#26305c 0%,#12141c 62%)}
+#join .wrap{position:relative;z-index:1;max-width:460px;width:100%;margin:0 auto;padding:22px 16px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;align-items:center}
+.logo{width:84px;height:84px;border-radius:20px;box-shadow:0 6px 30px #0008}
+#join h1{margin:4px 0;font-size:34px;background:linear-gradient(90deg,#ffd166,#ff7b54,#c04bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0;color:#b8c0e0;text-align:center;font-size:15px;line-height:1.7}
+#live{font-size:13px;color:#7dffb0;min-height:18px}
+#join input{width:100%;box-sizing:border-box;text-align:center;background:#1d2238;color:#fff}
+#joinbox{width:100%;display:flex;flex-direction:column;gap:8px}
+.go{cursor:pointer;font-family:inherit}
+.go.big{background:linear-gradient(90deg,#2ecc71,#1abc9c);color:#04210f;font-weight:bold;width:100%}
+.go.ghost{background:#2b3045;color:#fff;width:100%;font-size:16px}
+#mh{margin:8px 0 0;font-size:16px;color:#ffd166;text-align:center}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.card{background:linear-gradient(160deg,#2b3358,#1d2238);border:1px solid #3b4575;border-radius:16px;color:#fff;padding:14px 10px;text-align:center;display:flex;flex-direction:column;gap:6px;font-family:inherit;cursor:pointer}
+.card b{font-size:17px}.card span{font-size:12.5px;color:#aab4de;line-height:1.5}
+.card:active{transform:scale(.97)}.card.full{grid-column:1/3}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.bg span{position:absolute;bottom:-40px;font-size:30px;opacity:.18;animation:fl 14s linear infinite}
+@keyframes fl{to{transform:translateY(-115vh) rotate(30deg)}}
 </style></head><body>
-<div id="join"><h1>🧩 مغامرة الفريق</h1><input id="nm" placeholder="اسمك" maxlength="10"><input id="rc2" placeholder="كود الغرفة (4 أحرف)" maxlength="4" style="text-transform:uppercase"><button class="go" onclick="go(1)">دخول الغرفة</button><button class="go" onclick="go(0)">➕ إنشاء غرفة جديدة</button><details style="max-width:320px;font-size:14px;line-height:1.7"><summary>❓ كيف تلعب؟</summary>🎯 الهدف: يصل <b>كل</b> اللاعبين إلى العلم 🏁<br>🔑 المفتاح يفتح باب 🔒 واحدًا (مشترك للفريق)<br>📦 ادفعوا الصناديق فوق اللوحات الملونة<br>🚪 البوابة الملونة تفتح طالما يقف أحد على لوحة بنفس لونها: واحد يقف والثاني يمر ثم يتبادلان<br>🌫️ في الضباب تعاونوا للاستكشاف<br>⌨️ الأسهم أو WASD · R: إعادة المرحلة</details><small><a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></small></div>
+<div id="join"><div class="bg"><span style="left:4%;animation-delay:-0s">🔑</span><span style="left:16%;animation-delay:-5s">🚪</span><span style="left:28%;animation-delay:-10s">📦</span><span style="left:40%;animation-delay:-2s">👑</span><span style="left:52%;animation-delay:-8s">🧟</span><span style="left:64%;animation-delay:-12s">🔫</span><span style="left:76%;animation-delay:-4s">🏁</span><span style="left:88%;animation-delay:-9s">💚</span></div><div class="wrap"><img src="/icon-192.png" class="logo" alt=""><h1>مغامرة الفريق</h1><p class="sub">ألغاز ومتاهات وفرعون وقتال مع أصدقائك<br>تُلعب من المتصفح بدون تحميل 🎮</p><div id="live"></div><input id="nm" placeholder="اكتب اسمك" maxlength="10"><div id="joinbox"><input id="rc2" placeholder="كود الغرفة (4 أحرف)" maxlength="4" style="text-transform:uppercase"><button class="go big" onclick="go(1)">🚪 دخول الغرفة</button></div><h3 id="mh">أو ابدأ غرفة جديدة واختر الطور 👇</h3><div id="modes"><button class="card" onclick="go(0,0)"><b>🧩 مغامرة التعاون</b><span>21 مرحلة من الألغاز والمتاهات</span></button><button class="card" onclick="go(0,20)"><b>👑 الفرعون</b><span>قاتلوه بالـ AK-47 والشوتجن والمزيد</span></button><button class="card" onclick="go(0,21)"><b>🧟 البقاء</b><span>موجات مومياوات بلا نهاية</span></button><button class="card" onclick="go(0,22)"><b>🏁 سباق المتاهات</b><span>من يصل أولًا يكسب</span></button><button class="card" onclick="go(0,23)"><b>🔫 قتال اللاعبين</b><span>كل لاعب ضد الجميع</span></button><button class="card" onclick="go(0,24)"><b>⚔️ فريق ضد فريق</b><span>أحمر 🔴 ضد أزرق 🔵</span></button><button class="card full" onclick="go(0,25)"><b>🧟⚔️ بقاء الفريقين</b><span>أي فريق يصمد أكثر؟</span></button></div><button class="go ghost" onclick="shareG()">📤 شارك اللعبة مع أصدقائك</button><button class="go ghost" id="inst" style="display:none" onclick="instl()">📲 ثبّت التطبيق على هاتفك</button><details style="max-width:340px;font-size:14px;line-height:1.7;color:#cfd6f5"><summary>❓ كيف تلعب؟</summary>🎯 الهدف: يصل <b>كل</b> اللاعبين إلى العلم 🏁<br>🔑 المفتاح يفتح باب 🔒 واحدًا (مشترك للفريق)<br>📦 ادفعوا الصناديق فوق اللوحات الملونة<br>🚪 البوابة الملونة تفتح طالما يقف أحد على لوحة بنفس لونها: واحد يقف والثاني يمر ثم يتبادلان<br>🌫️ في الضباب تعاونوا للاستكشاف<br>🔫 في الفرعون والأطوار التنافسية: اختر سلاحك واضغط إطلاق<br>⌨️ الأسهم أو WASD · Space: إطلاق · R: إعادة المرحلة</details><small><a href="/privacy" style="color:#8ab4f8">سياسة الخصوصية</a></small></div></div>
 <div id="bar"><b id="lv"></b> · ⏱ <span id="tm">0</span>ث · 🔑 <span id="ky">0</span> · 🏠 <b id="rcode"></b> <button onclick="sh()">🔗 دعوة</button> <select id="ls" style="max-width:150px" onchange="gl(this.value)"></select> <button id="mt" onclick="mute()">🔊</button><div id="pl"></div><div id="bst"></div><div id="hint"></div></div>
 <canvas id="c"></canvas><div id="em"></div><div id="bx" style="display:none"><div id="wp"></div><button id="fb" style="font-size:22px;width:92%;max-width:420px;padding:14px;margin:6px;border-radius:14px;border:0;background:#c0392b;color:#fff">🔫 إطلاق (Space)</button></div>
 <div id="pad"><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><button data-d="R">↻</button><button data-d="r">▶</button><span></span><button data-d="d">▼</button><span></span></div>
@@ -40,14 +60,20 @@ function sfx(p,n){if(!p)return;if(p.lv!==n.lv){seq([392,523],110,'triangle');ret
  const m1=p.p.find(z=>z.id===id),m2=n.p.find(z=>z.id===id);if(m1&&m2&&(m1.x!==m2.x||m1.y!==m2.y))tn(170,.05,'square',.02);if(n.bs&&p.bs&&n.bl.length>p.bl.length)tn(260,.05,'sawtooth',.025,110);if(n.bs&&m1&&m2&&m2.hp<m1.hp)tn(120,.15,'sawtooth',.06)}
 
 const $=i=>document.getElementById(i),cv=$('c'),cx=cv.getContext('2d'),PC=['#e74c3c','#3498db','#2ecc71','#f1c40f'];
-function go(m){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}const n=$('nm').value.trim()||'لاعب',code=$('rc2').value.trim().toUpperCase();if(m===undefined)m=code?1:0;
+function go(m,l){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){}const n=$('nm').value.trim()||'لاعب',code=$('rc2').value.trim().toUpperCase();if(m===undefined)m=code?1:0;
  if(m&&!code){alert('اكتب كود الغرفة');return}
- fetch((m?'/join?code='+code+'&':'/create?')+'n='+encodeURIComponent(n)).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{id=j.id;$('join').style.display='none';history.replaceState(null,'','?room='+j.code);
+ try{localStorage.nm=n}catch(e){}
+ fetch((m?'/join?code='+code+'&':'/create?'+(l>=0?'l='+l+'&':''))+'n='+encodeURIComponent(n)).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{id=j.id;$('join').style.display='none';history.replaceState(null,'','?room='+j.code);
   const es=new EventSource('/ev?id='+id);es.onmessage=e=>{const pv=S;S=JSON.parse(e.data);rt=Date.now();sfx(pv,S);draw()};
   es.onerror=()=>{if(es.readyState===2)location.reload()}}).catch(c=>alert(c===404?'الغرفة غير موجودة':c===409?'الغرفة ممتلئة (8 لاعبين)':'تعذّر الاتصال'))}
 $('em').innerHTML=EM.map((e,i)=>'<button onclick="em('+i+')" style="font-size:22px;margin:3px;padding:6px 10px;border-radius:10px;border:0;background:#2b3045">'+e+'</button>').join('');$('mt').textContent=MU?'🔇':'🔊';
-const rq=new URLSearchParams(location.search).get('room');if(rq)$('rc2').value=rq;
-function sh(){prompt('انسخ الرابط وأرسله لأصدقائك:',location.href)}
+const rq=new URLSearchParams(location.search).get('room');if(rq){$('rc2').value=rq;$('modes').style.display='none';$('mh').textContent='🎉 دعاك صديق للعب معه! اكتب اسمك واضغط «دخول الغرفة»'}
+try{if(localStorage.nm)$('nm').value=localStorage.nm}catch(e){}
+fetch('/stats').then(r=>r.json()).then(j=>{if(j.p>0)$('live').textContent='🟢 '+j.p+' لاعب يلعبون الآن في '+j.r+' غرفة'}).catch(()=>{});
+function shareG(){const d={title:'مغامرة الفريق',text:'تعال العب معي: ألغاز وفرعون وقتال تعاوني 🧩🔫',url:location.origin};if(navigator.share)navigator.share(d).catch(()=>{});else prompt('انسخ الرابط وأرسله لأصدقائك:',d.url)}
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').style.display='block'});
+function instl(){if(dp){dp.prompt();dp=null;$('inst').style.display='none'}}
+function sh(){const u=location.href;if(navigator.share)navigator.share({title:'مغامرة الفريق',text:'ادخل غرفتي ونلعب سوا 🎮',url:u}).catch(()=>{});else prompt('انسخ الرابط وأرسله لأصدقائك:',u)}
 function act(d){if(!id)return;if(d!=='R'){if(Date.now()-la<100)return;la=Date.now()}fetch('/act?id='+id+'&d='+d)}
 const K={ArrowUp:'u',w:'u',ArrowDown:'d',s:'d',ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',r:'R',R:'R'};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')go();return}if(e.key===' '){e.preventDefault();fr();return}if(S&&S.bs&&'123456'.includes(e.key)){sw(+e.key-1);return}const d=K[e.key];if(d){e.preventDefault();act(d)}});

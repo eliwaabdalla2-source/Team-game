@@ -387,6 +387,7 @@ http.createServer((q, s) => {
   const u = new URL(q.url, 'http://x'), id = u.searchParams.get('id'), nm = (u.searchParams.get('n') || 'لاعب').slice(0, 10);
   if (u.pathname === '/') { s.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' }); return s.end(fs.readFileSync(__dirname + '/index.html')); }
   if (u.pathname === '/health') return s.end('ok');
+  if (u.pathname === '/stats') return json(s, 200, { p: Object.keys(U).length, r: Object.keys(R).length });
   if (u.pathname === '/levels') return json(s, 200, LV.map(l => l.n));
   if (u.pathname === '/manifest.json') { s.writeHead(200, { 'Content-Type': 'application/manifest+json' }); return s.end(MANIFEST); }
   if (u.pathname === '/icon-192.png' || u.pathname === '/icon-512.png') { s.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public,max-age=86400' }); return s.end(ICON[u.pathname.slice(6, 9)]); }
@@ -394,7 +395,7 @@ http.createServer((q, s) => {
   if (u.pathname === '/privacy') { s.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' }); return s.end(PRIVACY); }
   if (u.pathname === '/create' || u.pathname === '/join') {
     let r;
-    if (u.pathname === '/create') { if (Object.keys(R).length >= 200) return json(s, 503, {}); r = mk(); }
+    if (u.pathname === '/create') { if (Object.keys(R).length >= 200) return json(s, 503, {}); r = mk(); const lv = parseInt(u.searchParams.get('l')); if (lv > 0 && lv < LV.length) load(r, lv); }
     else r = R[(u.searchParams.get('code') || '').toUpperCase()];
     if (!r) return json(s, 404, {});
     if (Object.keys(r.P).length >= 8) return json(s, 409, {});
