@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دليل النشر على Google Play</title>
+<style>body{font-family:system-ui,sans-serif;background:#12141c;color:#eee;max-width:700px;margin:auto;padding:16px;line-height:1.9}h1{color:#ffd166}details{background:#1d2238;border-radius:12px;margin:10px 0;padding:10px 14px}summary{font-weight:bold;font-size:17px;cursor:pointer}code{background:#2b3045;padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}a{color:#8ab4f8}
+.b{margin:10px 0}.bt{font-weight:bold;margin-bottom:4px}.bt span{color:#aaa;font-weight:normal;font-size:13px}button{background:#2ecc71;border:0;border-radius:8px;padding:4px 12px;font-size:14px}textarea{width:100%;box-sizing:border-box;background:#12141c;color:#eee;border:1px solid #3b4575;border-radius:10px;padding:8px;font-family:inherit;font-size:14px}.warn{background:#3a2a10;border-radius:10px;padding:8px 12px}</style></head><body>
+<h1>📱 دليل نشر «مغامرة الفريق» على Google Play</h1>
+<p class="warn">⏱️ المدة المتوقعة: <b>3 إلى 4 أسابيع</b>، لأن الحسابات الشخصية الجديدة يجب أن تُجري <b>اختبارًا مغلقًا</b> (حسب ما وجدته في مصادر حديثة: 12 مختبرًا لمدة 14 يومًا) قبل طلب النشر العام. تأكد من الشروط الحالية داخل Play Console لأنها تتغير.</p>
+<details open><summary>1️⃣ حدّث اللعبة أولًا</summary><ol><li>ارفع <code>server.js</code> و<code>index.html</code> الجديدين إلى GitHub (كالمرات السابقة).</li><li>في Render افتح خدمتك ← <b>Environment</b> ← <b>Add Environment Variable</b>، وأضف: <code>CONTACT_EMAIL</code> = بريدك (يظهر في صفحة الخصوصية، وGoogle تطلب جهة اتصال).</li><li>افتح <code>رابط-لعبتك/privacy</code> وتأكد أنها تظهر. هذا رابط سياسة الخصوصية الذي ستطلبه Google.</li></ol></details>
+<details><summary>2️⃣ حساب مطوّر Google Play</summary><ol><li>افتح <a href="https://play.google.com/console">play.google.com/console</a> وسجّل بحساب Google.</li><li>ادفع رسوم التسجيل (مرة واحدة، 25 دولارًا حسب علمي — تحقق من الرقم عند التسجيل).</li><li>أكمل <b>التحقق من الهوية</b> (وثيقة رسمية)، وقد يستغرق عدة أيام.</li></ol></details>
+<details><summary>3️⃣ تحويل اللعبة إلى تطبيق (PWABuilder)</summary><ol><li>افتح <a href="https://www.pwabuilder.com">pwabuilder.com</a> وألصق رابط لعبتك: <code>https://team-game-drrr.onrender.com</code> ثم Start.</li><li>ستظهر نتيجة الفحص. المطلوب: Manifest وService Worker وأيقونات، وكلها جاهزة في النسخة الجديدة.</li><li>اضغط <b>Package for stores</b> ← <b>Android</b>. اختر اسم الحزمة (Package ID) بصيغة مثل <code>com.اسمك.teamquest</code> (حروف إنجليزية صغيرة فقط)، واحفظه، فسنحتاجه.</li><li>في خيار التوقيع (Signing key) اختر إنشاء مفتاح جديد. ستنزّل ملف zip فيه ملف <code>.aab</code> ومفتاح التوقيع <b>⚠️ احتفظ بالمفتاح وكلمة سره في مكان آمن، فإذا ضاعا لن تستطيع تحديث التطبيق</b>.</li></ol></details>
+<details><summary>4️⃣ ربط التطبيق بموقعك (ليظهر بملء الشاشة)</summary><ol><li>بعد رفع التطبيق في Play Console اذهب إلى <b>Test and release ← App integrity</b> (أو Setup ← App signing) وانسخ بصمة <b>SHA-256</b> لشهادة توقيع التطبيق (App signing key certificate).</li><li>في Render ← Environment أضف: <code>ANDROID_PACKAGE</code> = اسم الحزمة الذي اخترته، و<code>ANDROID_SHA256</code> = البصمة. وإن كانت عندك بصمتان فافصل بينهما بفاصلة.</li><li>افتح <code>رابط-لعبتك/.well-known/assetlinks.json</code> وتأكد أنه يعرض بياناتك. اللعبة تولّد هذا الملف تلقائيًا من المتغيرين.</li><li>إن لم تفعل ذلك فسيعمل التطبيق لكن بشريط عنوان المتصفح ظاهرًا أعلى الشاشة.</li></ol></details>
+<details><summary>5️⃣ إنشاء التطبيق في Play Console</summary><ol><li><b>Create app</b>: الاسم، اللغة العربية، النوع: <b>Game</b>، مجاني.</li><li><b>Closed testing</b> (اختبار مغلق): أنشئ مسارًا وارفع ملف <code>.aab</code>.</li><li>أضف المختبرين (12 على الأقل حسب الشرط الحالي) بإيميلاتهم أو مجموعة Google، وأرسل لهم رابط الانضمام، واطلب منهم تثبيت التطبيق وإبقاءه 14 يومًا.</li><li><b>صفحة المتجر:</b> الصق النصوص بالأسفل، وارفع أيقونة 512 والصورة المميزة 1024×500 (الملفان في مجلد <code>store</code> المرفقين)، ولقطتي شاشة على الأقل من هاتفك.</li><li><b>تقييم المحتوى (Content rating):</b> أجب بصدق: عنف كرتوني بأسلحة في أجواء خيالية، بلا محتوى جنسي أو مقامرة.</li><li><b>الجمهور المستهدف:</b> اختر <b>13 سنة فأكثر</b> (لا تخترها للأطفال لتتجنب شروط سياسة العائلات). <b>الإعلانات:</b> لا يحتوي على إعلانات.</li><li><b>أمان البيانات (Data safety):</b> اقرأ تعريفات Google وأجب بصدق: الاسم المستعار يُرسل إلى الخادم ويبقى في الذاكرة المؤقتة فقط أثناء اللعب، ولا حسابات ولا تتبع.</li><li><b>سياسة الخصوصية:</b> <code>رابط-لعبتك/privacy</code></li></ol></details>
+<details><summary>6️⃣ بعد 14 يومًا</summary><p>في Play Console اضغط <b>Apply for production</b> (طلب الوصول للإنتاج)، وأجب عن أسئلة عن الاختبار والتعليقات. تستغرق المراجعة عادة بضعة أيام. وأي تعديل على اللعبة نفسها يصل للمستخدمين تلقائيًا بمجرد رفعه على GitHub، دون تحديث التطبيق.</p></details>
+<details><summary>📸 لقطات الشاشة المطلوبة</summary><p>التقط من هاتفك (زر الطاقة + خفض الصوت) 4 لقطات على الأقل: الشاشة الرئيسية، ومتاهة، ومعركة الفرعون، وطور فريق ضد فريق.</p></details>
+<h2>📝 نصوص صفحة المتجر (للنسخ)</h2>
+<div class="b"><div class="bt">العنوان <span>(26 حرفًا)</span> <button onclick="cp(this)">نسخ</button></div><textarea readonly rows="2">مغامرة الفريق: ألغاز وقتال</textarea></div><div class="b"><div class="bt">وصف قصير <span>(64 حرفًا)</span> <button onclick="cp(this)">نسخ</button></div><textarea readonly rows="2">العب مع أصدقائك: ألغاز ومتاهات وفرعون بأسلحة وسباقات وقتال جماعي</textarea></div><div class="b"><div class="bt">الوصف الكامل <span>(864 حرفًا)</span> <button onclick="cp(this)">نسخ</button></div><textarea readonly rows="12">مغامرة الفريق لعبة جماعية للأصدقاء: تعاونوا لحل الألغاز واجتياز المتاهات، أو تنافسوا فيما بينكم!
+
+🧩 21 مرحلة تعاونية
+مفاتيح وأبواب، وصناديق تدفعونها فوق اللوحات الملونة، وبوابات تحتاج إلى تبادل الأدوار بين اللاعبين، ومتاهات مظلمة بضباب كثيف.
+
+👑 معركة الفرعون
+اختاروا أسلحتكم (AK-47، شوتجن، قنّاصة، RPG، قاذف لهب، ومسعف يُنعش زملاءه) وتعاونوا لتدمير الأبراج وكسر درع الفرعون وهزيمته.
+
+🎮 أطوار جماعية وتنافسية
+🧟 البقاء: موجات مومياوات لا تنتهي
+🏁 سباق المتاهات: من يصل أولًا
+🔫 قتال اللاعبين: كل لاعب ضد الجميع
+⚔️ فريق ضد فريق: أحمر ضد أزرق
+🧟⚔️ بقاء الفريقين: أي فريق يصمد أكثر
+
+✨ كيف تلعب؟
+أنشئ غرفة وأرسل كودها (4 أحرف) أو رابط الدعوة لأصدقائك، وابدأوا اللعب فورًا. حتى 8 لاعبين في الغرفة.
+
+📌 ملاحظات
+• تحتاج اللعبة إلى اتصال بالإنترنت.
+• بعض المراحل والأطوار تحتاج إلى لاعبين اثنين على الأقل.
+• لا حاجة لإنشاء حساب.
+• تحتوي على قتال بأسلحة كرتونية في أجواء خيالية.</textarea></div>
+<h2>⚠️ ملاحظات صريحة</h2><ul><li>قد ترفض Google تطبيقات «غلاف المواقع» التي لا تقدم قيمة فعلية. لعبتك لعبة حقيقية بأطوار متعددة، وهذا في صالحك، لكن لا ضمان للقبول.</li><li>اللعبة تحتاج إنترنت دائمًا. اذكر ذلك في الوصف (وضعناه).</li><li>الخطة المجانية في Render تنام بعد 15 دقيقة، فقد يتأخر أول فتح. عند نمو اللاعبين فكّر في خطة مدفوعة.</li></ul>
+<script>function cp(b){var t=b.parentNode.nextSibling;t.select();t.setSelectionRange(0,99999);try{document.execCommand('copy');b.textContent='✓ تم'}catch(e){b.textContent='حدّد وانسخ يدويًا'}}</script></body></html>

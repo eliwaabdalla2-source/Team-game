@@ -45,6 +45,7 @@ function hud(){const me=S.p.find(p=>p.id===id);$('bx').style.display=S.bs?'block
  const bd=S.p.slice().sort((a,b)=>b.sc-a.sc).map(p=>p.n+' '+p.sc).join(' · ');if(S.rc){$('bst').innerHTML='🏁 الجولة '+S.rc+' · '+bd}else if(!S.bs){$('bst').innerHTML=''}if(!S.bs)return;
  const B=S.bo;if(S.pv){$('bst').innerHTML=(S.ts?'⚔️ 🔴 '+S.ts[0]+' : '+S.ts[1]+' 🔵 · أول فريق إلى 15':'🔫 '+bd)+(S.kf?'<div style="font-size:13px;color:#aaa">'+S.kf+'</div>':'')+'❤️ '+(me?me.hp:0)}else if(B.off){$('bst').innerHTML='🧟 الموجة '+B.wave+(S.ts?' · 🔴 '+S.ts[0]+' : '+S.ts[1]+' 🔵':'')+' · الأعداء: '+S.mn.length+' · ❤️ '+(me?me.hp:0)}else $('bst').innerHTML='👑 الفرعون '+(B.sh?'🛡️ محمي: دمّروا الأبراج 🗿':'')+(B.en?' 😡':'')+'<div style="background:#400;height:10px;border-radius:5px;margin:4px auto;max-width:420px"><div style="background:#e74c3c;height:10px;border-radius:5px;width:'+Math.max(0,100*B.hp/B.max)+'%"></div></div>❤️ '+(me?me.hp:0);
  $('wp').innerHTML=WN.map((w,i)=>'<button onclick="sw('+i+')" style="margin:3px;padding:8px 10px;border-radius:10px;border:0;color:#fff;background:'+(me&&me.w===i?'#c0392b':'#2b3045')+'">'+w+'</button>').join('')+'<div style="font-size:13px;color:#aaa">'+(me?WD[me.w]:'')+'</div>'}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 fetch('/levels').then(r=>r.json()).then(j=>{LN=j;$('ls').innerHTML=''}).catch(()=>{});
 let AC,MU=false;try{MU=localStorage.mu==='1'}catch(e){}
 const EM=['👍','😂','🆘','❤️','🔥'];
