@@ -119,6 +119,7 @@ const LV = [
   { n: '22 - وضع البقاء 🧟', surv: 1, m: ARENA, h: 'موجات مومياوات لا تنتهي! كل موجة أقوى. تُشفى صحتكم بين الموجات. كم موجة تصمدون؟ 💚 المسعف يُنعش من سقط' },
   { n: '23 - سباق المتاهات 🏁', race: 1, m: ARENA, h: '🏁 سباق! متاهة جديدة كل جولة، وأول من يصل إلى 🏁 يكسب نقطة. الفائز بالمباراة أول من يجمع 5 نقاط' },
   { n: '24 - قتال اللاعبين 🔫', pvp: 1, m: ARENA, h: '🔫 كل لاعب ضد الجميع! اختر سلاحك، واحتمِ بالأعمدة. أول من يصل إلى 10 قتلات يفوز 🏆' },
+  { n: '25 - فريق ضد فريق ⚔️', team: 1, m: ARENA, h: '⚔️ الأحمر 🔴 ضد الأزرق 🔵! النيران الصديقة معطّلة، والمسعف 💚 يعالج زملاءه وينعش من سقط. أول فريق يصل إلى 15 قتلة يفوز 🏆' },
 ];
 
 const COL = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#9b59b6', '#1abc9c', '#fd79a8'];
@@ -131,7 +132,7 @@ function mk() {
 }
 function add(r, name) {
   const id = String(++N), st = r.G.starts[0];
-  const k0 = r.n++; r.P[id] = { id, n: name, c: COL[k0 % COL.length], last: 0, x: st[0], y: st[1], hp: 100, rt: 0, w: k0 % 4, fx: 1, fy: 0 }; if (r.G.boss && !r.G.win) { r.G.boss.max += 1500; r.G.boss.hp += 1500; } U[id] = r; return id;
+  const k0 = r.n++; r.P[id] = { id, n: name, c: COL[k0 % COL.length], c0: COL[k0 % COL.length], last: 0, x: st[0], y: st[1], hp: 100, rt: 0, w: k0 % 4, fx: 1, fy: 0 }; if (r.G.boss && !r.G.win) { r.G.boss.max += 1500; r.G.boss.hp += 1500; } if (r.G.team) teamJoin(r, r.P[id]); U[id] = r; return id;
 }
 function load(r, i) {
   if (LV[i].race) { if (r.keepRS) r.rn = (r.rn || 0) + 1; else { r.rsc = {}; r.rn = 1; } r.keepRS = 0; }
@@ -145,6 +146,10 @@ function load(r, i) {
   let k = 0;
   for (const p of Object.values(r.P)) { const s = starts[k++ % starts.length]; p.x = s[0]; p.y = s[1]; p.hp = 100; p.rt = 0; }
   if (LV[i].race) r.G.race = 1;
+  if (LV[i].team) {
+    r.G.pvp = 1; r.G.team = 1; r.G.bl = []; r.G.ts = [0, 0];
+    Object.values(r.P).forEach((p, j) => { p.tm = j % 2; p.c = TC[p.tm]; const sp = TS[p.tm][Math.floor(j / 2) % 5]; p.x = sp[0]; p.y = sp[1]; p.kills = 0; p.inv = Date.now() + 2000; });
+  } else Object.values(r.P).forEach(p => { if (p.c0) p.c = p.c0; });
   if (LV[i].pvp) { r.G.pvp = 1; r.G.bl = []; Object.values(r.P).forEach((p, j) => { const s = SP[j % SP.length]; p.x = s[0]; p.y = s[1]; p.kills = 0; p.inv = Date.now() + 2000; }); }
 }
 function opens(r) {
@@ -193,8 +198,8 @@ function snap(r) {
     ...(G.boss ? { bs: 1, bo: { x: G.boss.x, y: G.boss.y, hp: G.boss.hp, max: G.boss.max, sh: G.boss.sh, en: G.boss.st >= 3 ? 1 : 0, off: G.boss.off ? 1 : 0, wave: G.boss.wave || 0 },
       bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.o ? (b.aoe ? 2 : b.heal ? 3 : b.fl ? 4 : 0) : 1]), mn: G.mn.map(m => [m.x, m.y]), tt: G.tt.map(t => [t.x, t.y, t.hp]) } : {}),
     ...(G.race ? { rc: r.rn } : {}),
-    ...(G.pvp ? { bs: 1, pv: 1, kf: G.kf || '', bo: { x: -10, y: -10, hp: 1, max: 1, sh: 0, en: 0, off: 1, wave: 0 }, bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.aoe ? 2 : b.fl ? 4 : 0]), mn: [], tt: [] } : {}),
-    p: Object.entries(r.P).map(([id, p]) => ({ id, n: p.n, x: p.x, y: p.y, c: p.c, e: Date.now() - (p.et || 0) < 3000 ? p.e : -1, hp: p.hp, w: p.w, f: [p.fx || 0, p.fy || 0], sc: G.race ? ((r.rsc && r.rsc[id]) || 0) : (p.kills || 0) })),
+    ...(G.pvp ? { bs: 1, pv: 1, ts: G.ts || 0, kf: G.kf || '', bo: { x: -10, y: -10, hp: 1, max: 1, sh: 0, en: 0, off: 1, wave: 0 }, bl: G.bl.map(b => [+b.x.toFixed(1), +b.y.toFixed(1), b.aoe ? 2 : b.fl ? 4 : 0]), mn: [], tt: [] } : {}),
+    p: Object.entries(r.P).map(([id, p]) => ({ id, n: p.n, x: p.x, y: p.y, c: p.c, e: Date.now() - (p.et || 0) < 3000 ? p.e : -1, hp: p.hp, w: p.w, f: [p.fx || 0, p.fy || 0], tm: p.tm, sc: G.race ? ((r.rsc && r.rsc[id]) || 0) : (p.kills || 0) })),
   });
 }
 function push(r) { const d = 'data: ' + snap(r) + '\n\n'; for (const s of r.C.values()) s.write(d); }
@@ -310,24 +315,31 @@ function bossTick(r) {
 }
 
 // ================= قتال اللاعبين =================
+const TC = ['#e74c3c', '#3498db'];
+const TS = [[[1, 3], [1, 7], [1, 11], [3, 5], [3, 9]], [[25, 3], [25, 7], [25, 11], [23, 5], [23, 9]]];
+function teamJoin(r, p) {
+  const ps = Object.values(r.P).filter(q => q !== p), n0 = ps.filter(q => q.tm === 0).length, n1 = ps.filter(q => q.tm === 1).length;
+  p.tm = n0 <= n1 ? 0 : 1; p.c = TC[p.tm]; const sp = TS[p.tm][Math.floor(Math.random() * 5)]; p.x = sp[0]; p.y = sp[1]; p.inv = Date.now() + 2000;
+}
 const SP = [[1, 1], [25, 1], [1, 13], [25, 13], [13, 7], [1, 7], [25, 7], [13, 1], [13, 13]];
 function pvpHit(r, p, d, owner) {
   const G = r.G, now = Date.now(); if (G.win || p.hp <= 0 || now < (p.inv || 0)) return;
+  if (G.team && owner && owner !== p && owner.tm === p.tm) return;
   p.hp -= d;
   if (p.hp <= 0) {
     p.hp = 0; p.rt = now + 3000;
     if (owner && owner !== p) {
       owner.kills = (owner.kills || 0) + 1; G.kf = owner.n + ' 🔫 ' + p.n;
-      if (owner.kills >= 10) { G.win = 1; G.rw = owner.n; setTimeout(() => { if (R[r.code] && r.G === G) { load(r, G.i); push(r); } }, 5000); }
+      if (G.team ? ++G.ts[owner.tm] >= 15 : owner.kills >= 10) { G.win = 1; G.rw = G.team ? (owner.tm ? 'الفريق الأزرق 🔵' : 'الفريق الأحمر 🔴') : owner.n; setTimeout(() => { if (R[r.code] && r.G === G) { load(r, G.i); push(r); } }, 5000); }
     } else G.kf = p.n + ' 💥';
   }
 }
-function pvpBoom(r, b) { for (const q of Object.values(r.P)) if (q !== b.own && q.hp > 0 && Math.hypot(q.x - b.x, q.y - b.y) <= b.aoe) pvpHit(r, q, b.d, b.own); }
+function pvpBoom(r, b) { for (const q of Object.values(r.P)) if (q !== b.own && q.hp > 0 && !(r.G.team && q.tm === b.own.tm) && Math.hypot(q.x - b.x, q.y - b.y) <= b.aoe) pvpHit(r, q, b.d, b.own); }
 function pvpTick(r) {
   const G = r.G, now = Date.now(), ps = Object.values(r.P); if (G.win) return;
   for (const p of ps) if (p.hp <= 0 && now >= p.rt) {
     const alive = ps.filter(q => q.hp > 0 && q !== p);
-    const s = SP.reduce((a, c) => { const m = alive.length ? Math.min(...alive.map(q => Math.hypot(q.x - c[0], q.y - c[1]))) : Math.random(); return !a || m > a.m ? { c, m } : a; }, null).c;
+    const s = (G.team ? TS[p.tm] : SP).reduce((a, c) => { const m = alive.length ? Math.min(...alive.map(q => Math.hypot(q.x - c[0], q.y - c[1]))) : Math.random(); return !a || m > a.m ? { c, m } : a; }, null).c;
     p.x = s[0]; p.y = s[1]; p.hp = 100; p.inv = now + 2000;
   }
   const nb = [];
@@ -337,8 +349,9 @@ function pvpTick(r) {
       b.x += b.vx * .1 / 3; b.y += b.vy * .1 / 3;
       const c = G.t[Math.round(b.y)] && G.t[Math.round(b.y)][Math.round(b.x)];
       if (!c || c === '#') { dead = true; if (b.aoe) pvpBoom(r, b); break; }
+      if (b.heal && G.team) { for (const q of ps) if (q !== b.own && q.tm === b.own.tm && Math.hypot(q.x - b.x, q.y - b.y) < .75) { if (q.hp <= 0) { q.hp = 50; q.rt = 0; q.inv = now + 1500; } else q.hp = Math.min(100, q.hp + 25); dead = true; break; } if (dead) break; }
       for (const p of ps) {
-        if (p === b.own || p.hp <= 0 || b.hit.has(p) || Math.hypot(p.x - b.x, p.y - b.y) >= .7) continue;
+        if (p === b.own || p.hp <= 0 || (G.team && p.tm === b.own.tm) || b.hit.has(p) || Math.hypot(p.x - b.x, p.y - b.y) >= .7) continue;
         b.hit.add(p);
         if (b.aoe) { pvpBoom(r, b); dead = true; } else { pvpHit(r, p, b.d, b.own); if (!b.pi) dead = true; }
         if (dead) break;
